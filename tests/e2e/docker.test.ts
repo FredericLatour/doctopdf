@@ -455,6 +455,43 @@ describe('docker e2e', () => {
     }
   }, 30000)
 
+  test('container reaps subprocess zombies after DOCX and Markdown conversions', async () => {
+    const form = new FormData()
+    form.set(
+      'manifest',
+      JSON.stringify({
+        variables: { title: 'Zombie Check' },
+        documents: [
+          { field: 'doc', type: 'docx' },
+          { field: 'md', type: 'markdown' },
+        ],
+      }),
+    )
+    form.set(
+      'doc',
+      new File(
+        [await fixtureBytes('simple-template.docx')],
+        'simple-template.docx',
+      ),
+    )
+    form.set('md', new File(['# {{title}}'], 'check.md'))
+
+    const response = await fetch(`http://127.0.0.1:${port}/render`, {
+      method: 'POST',
+      body: form,
+    })
+    expect(response.status).toBe(200)
+    await response.arrayBuffer()
+
+    let zombies: string[] = []
+    for (let attempt = 0; attempt < 20; attempt++) {
+      zombies = await listZombies(containerName)
+      if (zombies.length === 0) break
+      await Bun.sleep(100)
+    }
+    expect(zombies).toEqual([])
+  }, 60000)
+
   test.each(['SIGINT', 'SIGTERM'])(
     '%s interrupts remaining work after the drain deadline and exits cleanly',
     async (signal) => {
@@ -521,4 +558,15 @@ async function waitForJobs(container: string, present: boolean) {
   throw new Error(
     `Job directories did not become ${present ? 'present' : 'empty'}`,
   )
+}
+
+async function listZombies(container: string): Promise<string[]> {
+  const output = await runDocker([
+    'exec',
+    container,
+    'bun',
+    '--eval',
+    "import { readdirSync, readFileSync } from 'node:fs'; const zombies = []; for (const pid of readdirSync('/proc')) { if (!/^\\d+$/.test(pid)) continue; try { const status = readFileSync('/proc/' + pid + '/status', 'utf8'); if (status.match(/^State:\\s+(\\S+)/m)?.[1] === 'Z') zombies.push(pid + ':' + (status.match(/^Name:\\s+(.+)/m)?.[1] ?? '?')); } catch {} } console.log(JSON.stringify(zombies))",
+  ])
+  return JSON.parse(output)
 }
