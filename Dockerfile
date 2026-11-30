@@ -11,6 +11,7 @@ RUN apt-get update \
     fonts-crosextra-carlito \
     chromium \
     poppler-utils \
+    tini \
   && apt-get clean \
   && rm -rf /var/lib/apt/lists/*
 
@@ -28,4 +29,7 @@ ENV CHROMIUM_PATH=/usr/bin/chromium
 
 EXPOSE 3000
 
-CMD ["bun", "start"]
+# Reap orphaned subprocesses (e.g. LibreOffice's libgpgme helpers and Chromium children)
+# when run without Docker's --init flag.
+ENTRYPOINT ["/usr/bin/tini", "--"]
+CMD ["bun", "run", "src/main.ts"]
