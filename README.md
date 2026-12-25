@@ -4,10 +4,11 @@
 
 *A Bun + Hono service using Effect, LibreOffice for DOCX, Chromium or Fagus for Markdown and HTML, and pdf-lib for merging pages.*
 
-![doctopdf architecture diagram](docs/architecture/doctopdf-architecture.svg)
+![Both upload routes send DOCX to LibreOffice and Markdown or HTML to the selected engine. The service merges the PDFs in manifest order.](docs/architecture/doctopdf-architecture.svg)
 
-The [interactive diagram](docs/architecture/doctopdf-architecture.html) and its [editable source](docs/architecture/doctopdf-architecture.json) show the original Chromium pipeline.
-The current service also accepts standalone HTML and supports [switching to Fagus](#choosing-an-html-renderer).
+Markdown passes through a theme before it reaches `HtmlRenderer`. Standalone HTML goes there directly. [`HTML_RENDERER`](#choosing-an-html-renderer) selects Chromium (the default) or Fagus for both paths.
+
+[Interactive diagram](docs/architecture/doctopdf-architecture.html) · [Editable Archify source](docs/architecture/doctopdf-architecture.json)
 
 You can mix three input types in a single request.
 
@@ -475,11 +476,13 @@ The source folders separate application setup, HTTP handling, Effect services, a
 ```text
 src/
 ├── main.ts                      # Entrypoint and shutdown signals
-├── errors.ts                    # Tagged failures and deadline handling
+├── shared/
+│   └── errors.ts                # Shared input, conversion and timeout errors
 ├── app/
 │   └── runtime.ts               # Effect layer composition
 ├── http/
 │   ├── app.ts                   # Hono routes and HTTP error mapping
+│   ├── errors.ts                # Server failures and safe logging
 │   └── server.ts                # Server startup and drain/disposal
 ├── services/
 │   ├── config.ts                # Effect configuration service and defaults
@@ -503,7 +506,8 @@ src/
 ### Service layer
 
 - **HTTP adapter** — [`src/http/app.ts`](src/http/app.ts) owns HTTP parsing, Zod validation, and response/error mapping. Hono receives a typed request runner rather than touching services directly.
-- **Rendering pipeline** — [`src/services/document-renderer.ts`](src/services/document-renderer.ts) contains the shared `DocumentRenderer` pipeline.
+- **Rendering pipeline** — [`DocumentRenderer`](src/services/document-renderer.ts) loads each document from an uploaded file or ZIP entry, renders it in manifest order, then merges the resulting PDFs.
+- **Errors** — Services define their own tagged failures. `DocumentRenderer` combines them in the `RenderError` type for the HTTP adapter. [Shared errors](src/shared/errors.ts) cover invalid input, conversion failures and timeouts.
 - **Typed services** — `DocxRenderer`, `MarkdownRenderer`, `HtmlRenderer`, `ZipReader`, `PdfMerger`, and `JobWorkspace` expose typed Effect methods and are assembled with explicit layers in [`src/app/runtime.ts`](src/app/runtime.ts).
 
 ### Runtime and lifecycle
