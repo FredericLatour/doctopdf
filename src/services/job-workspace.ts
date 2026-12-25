@@ -1,8 +1,12 @@
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { Context, Effect, Layer, type Scope } from 'effect'
-import { WorkspaceError } from '../errors'
+import { Context, Data, Effect, Layer, type Scope } from 'effect'
+
+export class WorkspaceError extends Data.TaggedError('WorkspaceError')<{
+  operation: string
+  cause: unknown
+}> {}
 
 export interface JobDirectories {
   base: string

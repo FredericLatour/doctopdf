@@ -5,12 +5,14 @@ import {
   RenderRequestSchema,
   RenderZipRequestSchema,
 } from '../documents/schemas'
-import { deadline, InvalidInput, logFailure, type RenderError } from '../errors'
 import { RenderConfig } from '../services/config'
 import {
   DocumentRenderer,
+  type RenderError,
   type RenderInput,
 } from '../services/document-renderer'
+import { deadline, InvalidInput, type RenderTimeout } from '../shared/errors'
+import { logFailure } from './errors'
 
 export type HttpServices = RenderConfig | DocumentRenderer
 export interface HttpRunner {
@@ -62,7 +64,7 @@ function parseRequest(
   request: Request,
   kind: 'multipart' | 'zip',
   timeoutMs: number,
-): Effect.Effect<RenderInput, RenderError> {
+): Effect.Effect<RenderInput, InvalidInput | RenderTimeout> {
   return Effect.gen(function* () {
     // Reading through an owned reader lets interruption stop body consumption.
     // Request.formData() itself exposes no abort option once parsing has begun.

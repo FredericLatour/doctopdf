@@ -1,7 +1,7 @@
 import { BunRuntime } from '@effect/platform-bun'
 import { Cause, Effect, Exit } from 'effect'
 import { makeAppLayer } from './app/runtime'
-import { logFailure } from './errors'
+import { logFailure } from './http/errors'
 import { startServer } from './http/server'
 import { RenderConfig } from './services/config'
 

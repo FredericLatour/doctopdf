@@ -1,6 +1,6 @@
 import { Context, Effect, Layer } from 'effect'
 import { PDFDocument } from 'pdf-lib'
-import { ConversionError } from '../errors'
+import { ConversionError } from '../shared/errors'
 
 export async function mergePdfFiles(paths: string[]): Promise<Uint8Array> {
   const merged = await PDFDocument.create()

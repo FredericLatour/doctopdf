@@ -1,5 +1,5 @@
 import type { Page } from 'playwright-core'
-import { RenderTimeout } from '../errors'
+import { RenderTimeout } from '../shared/errors'
 import type { RenderSettings } from './config'
 import type { HtmlSession } from './html-renderer'
 

@@ -1,7 +1,7 @@
 import { Effect, Fiber, FiberSet } from 'effect'
-import { ServerError } from '../errors'
 import { RenderConfig } from '../services/config'
 import { createApp, type HttpServices } from './app'
+import { ServerError } from './errors'
 
 /** Stop intake, drain for the configured period, then close remaining sockets.
  * The surrounding scope interrupts request fibers before releasing services.

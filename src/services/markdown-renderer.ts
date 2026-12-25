@@ -2,7 +2,11 @@ import { Context, Effect, Layer } from 'effect'
 import MarkdownIt from 'markdown-it'
 import type { Delimiters } from '../documents/schemas'
 import { applyTemplate, loadTheme } from '../documents/theme'
-import { ConversionError, InvalidInput, type RenderTimeout } from '../errors'
+import {
+  ConversionError,
+  InvalidInput,
+  type RenderTimeout,
+} from '../shared/errors'
 import { RenderConfig } from './config'
 import { HtmlRenderer } from './html-renderer'
 

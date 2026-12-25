@@ -1,5 +1,5 @@
 import { Context, Effect, type Fiber, Layer, Scope, Semaphore } from 'effect'
-import { ConversionError, deadline, RenderTimeout } from '../errors'
+import { ConversionError, deadline, RenderTimeout } from '../shared/errors'
 import { cancellable } from './cancellation'
 import { launchChromium } from './chromium'
 import { RenderConfig, type RenderSettings } from './config'

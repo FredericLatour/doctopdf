@@ -11,7 +11,7 @@ Write clear, cohesive, maintainable code. Prefer the simplest design that fully 
 - `src/http/`: Hono parsing, validation, HTTP error mapping, and scoped server draining and request-fiber ownership; `createApp` accepts a typed request runner.
 - `src/services/`: the `RenderConfig` service using Effect Config, shared `DocumentRenderer` pipeline, DOCX/Markdown renderers, shared `HtmlRenderer` lifecycle for Chromium and Fagus, PDF merging, job workspaces, ZIP reading, and asynchronous cancellation support.
 - `src/documents/`: Zod schemas and inferred types, DOCX templating, HTML theme expansion, and filename helpers.
-- `src/errors.ts`: shared tagged failures and typed deadline handling.
+- `src/shared/errors.ts`: shared tagged failures and typed deadline handling.
 - `themes/`: HTML and CSS assets. `tests/`: unit, HTTP integration, and Docker end-to-end coverage.
 
 ## Code design
@@ -43,6 +43,7 @@ Write clear, cohesive, maintainable code. Prefer the simplest design that fully 
 
 ## Errors and resources
 
+- Define tagged failures alongside the service that raises them. Keep the rendering error union on `DocumentRenderer` and share only errors used across services.
 - Distinguish invalid client input from internal failures. Include actionable context and preserve error causes when wrapping failures.
 - Clean up job directories, streams, browser pages, timers, and processes on failure as well as success. Make resource ownership and cleanup explicit.
 - Keep external operations bounded. When adding a timeout, account for cleanup of the underlying operation.

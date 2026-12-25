@@ -3,19 +3,18 @@ import { access, mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, parse } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { Context, Effect, Layer, Semaphore } from 'effect'
+import { Context, Data, Effect, Layer, Semaphore } from 'effect'
 import { fillTemplate } from '../documents/docx-template'
 import type { Delimiters } from '../documents/schemas'
-import {
-  ConversionError,
-  deadline,
-  type RenderTimeout,
-  TemplateError,
-  WorkspaceError,
-} from '../errors'
+import { ConversionError, deadline, type RenderTimeout } from '../shared/errors'
 import { cancellable } from './cancellation'
 import { RenderConfig } from './config'
-import { JobWorkspace } from './job-workspace'
+import { JobWorkspace, WorkspaceError } from './job-workspace'
+
+export class TemplateError extends Data.TaggedError('TemplateError')<{
+  message: string
+  cause: unknown
+}> {}
 
 export interface DocxInput {
   bytes: Buffer

@@ -3,15 +3,15 @@ import { join, parse } from 'node:path'
 import { Effect, Exit } from 'effect'
 import PizZip from 'pizzip'
 import { fillTemplate } from '../../src/documents/docx-template'
+import { DocumentRenderer } from '../../src/services/document-renderer'
+import { TemplateError } from '../../src/services/docx-renderer'
+import { WorkspaceError } from '../../src/services/job-workspace'
+import { renderMarkdownToHtml } from '../../src/services/markdown-renderer'
 import {
   ConversionError,
   InvalidInput,
   RenderTimeout,
-  TemplateError,
-  WorkspaceError,
-} from '../../src/errors'
-import { DocumentRenderer } from '../../src/services/document-renderer'
-import { renderMarkdownToHtml } from '../../src/services/markdown-renderer'
+} from '../../src/shared/errors'
 import { makeTestApp } from '../app'
 import { testConfig } from '../config'
 import {
@@ -383,6 +383,47 @@ describe('http service', () => {
     } finally {
       await cleanupDir(tempDir)
     }
+  })
+
+  test('render-zip resolves normalized paths in manifest order, including repeats', async () => {
+    const printed: string[] = []
+    const { app } = makeTestApp({
+      htmlRenderer: {
+        render: ({ html }) =>
+          Effect.promise(() => {
+            printed.push(html)
+            return createPdfBytes([html])
+          }),
+      },
+    })
+    const zip = new PizZip()
+    zip.file('docs/first.html', 'First')
+    zip.file('docs/second.html', 'Second')
+    const form = new FormData()
+    form.set(
+      'archive',
+      new File([zip.generate({ type: 'arraybuffer' })], 'bundle.zip'),
+    )
+    form.set(
+      'manifest',
+      JSON.stringify({
+        documents: [
+          { file: './docs/second.html', type: 'html' },
+          { file: 'docs/first.html', type: 'html' },
+          { file: 'docs/second.html', type: 'html' },
+        ],
+      }),
+    )
+
+    const response = await app.request('/render-zip', {
+      method: 'POST',
+      body: form,
+    })
+    expect(response.status).toBe(200)
+    expect(printed).toEqual(['Second', 'First', 'Second'])
+    expect(
+      await parsePdfPageCount(new Uint8Array(await response.arrayBuffer())),
+    ).toBe(3)
   })
 
   test('render returns 400 when a required part is missing', async () => {

@@ -1,7 +1,6 @@
 import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import * as fs from 'node:fs/promises'
 import { Effect, Exit, Layer, ManagedRuntime } from 'effect'
-import { ConversionError, deadline } from '../../src/errors'
 import { cancellable } from '../../src/services/cancellation'
 import { RenderConfig } from '../../src/services/config'
 import { runConversion } from '../../src/services/docx-renderer'
@@ -11,6 +10,7 @@ import {
   makeHtmlRendererLayer,
 } from '../../src/services/html-renderer'
 import { JobWorkspace } from '../../src/services/job-workspace'
+import { ConversionError, deadline } from '../../src/shared/errors'
 import { testConfig } from '../config'
 
 const renderers: ManagedRuntime.ManagedRuntime<HtmlRenderer, never>[] = []
