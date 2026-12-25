@@ -75,7 +75,7 @@ jobs:
           tags: ${{ env.TEST_IMAGE }}
           labels: |
             org.opencontainers.image.title=doctopdf
-            org.opencontainers.image.description=HTTP service for DOCX and Markdown conversion to PDF
+            org.opencontainers.image.description=HTTP service for converting DOCX, Markdown and self-contained HTML to PDF
             org.opencontainers.image.source=https://github.com/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
             org.opencontainers.image.version=${{ steps.version.outputs.value || github.sha }}

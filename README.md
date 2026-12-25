@@ -389,7 +389,7 @@ bun run fixtures:generate
 
 ## Docker
 
-Release images are published to [`fredericlatour/doctopdf`](https://hub.docker.com/r/fredericlatour/doctopdf) for `linux/amd64`. Once the first image release is published:
+Release images are published to [`fredericlatour/doctopdf`](https://hub.docker.com/r/fredericlatour/doctopdf) for `linux/amd64`. Run the latest stable image with Docker.
 
 ```bash
 docker run -d --name doctopdf --restart unless-stopped \
