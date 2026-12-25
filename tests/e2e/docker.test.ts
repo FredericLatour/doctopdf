@@ -3,7 +3,6 @@ import { mkdtemp, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
 import { PDFDocument } from 'pdf-lib'
 import PizZip from 'pizzip'
-
 import type { Delimiters } from '../../src/documents/schemas'
 import {
   cleanupDir,

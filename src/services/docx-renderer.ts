@@ -149,9 +149,11 @@ export function runConversion(
       try {
         process.kill(-child.pid, signal)
       } catch (error) {
-        if (
-          !(error instanceof Error && 'code' in error && error.code === 'ESRCH')
-        )
+        if (!(
+          error instanceof Error &&
+          'code' in error &&
+          error.code === 'ESRCH'
+        ))
           child.kill(signal)
       }
     }

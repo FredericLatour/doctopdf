@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { join } from 'node:path'
-
 import { renderMarkdownToHtml } from '../../src/services/markdown-renderer'
 import { testConfig } from '../config'
 import { repoRoot } from '../helpers'

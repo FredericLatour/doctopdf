@@ -342,12 +342,14 @@ bun start
 
 ## Testing
 
-Run formatting, lint, and type checks:
+Run Bun's formatting and lint checks, then type-check with `tsc --noEmit`.
 
 ```bash
 bun run check
 bun run typecheck
 ```
+
+Use `bun run format` to apply formatting and sort imports. [bunfig.toml](bunfig.toml) excludes HTML fixtures, theme templates, architecture exports, Markdown, and YAML from formatting. Bun formats theme CSS but only lints JavaScript and TypeScript in this project.
 
 The repository includes three test layers:
 

@@ -8,10 +8,10 @@
   "scripts": {
     "dev": "bun run --watch src/main.ts",
     "start": "bun run src/main.ts",
-    "format": "biome format --write .",
-    "format:check": "biome format .",
-    "lint": "biome lint .",
-    "check": "biome check .",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
+    "lint": "bun lint",
+    "check": "bun run format:check && bun run lint",
     "typecheck": "tsc --noEmit",
     "test:fast": "bun test tests/unit tests/integration",
     "test:e2e": "bun test tests/e2e",
@@ -19,7 +19,6 @@
     "fixtures:generate": "bun run tests/fixtures/generate-fixtures.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.12",
     "@types/bun": "^1.5.0",
     "@types/node": "^26.6.12",
     "@types/yauzl": "^3.4.0"

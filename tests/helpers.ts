@@ -2,10 +2,8 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createServer } from 'node:net'
 import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
-
 import { PDFDocument, StandardFonts } from 'pdf-lib'
 import PizZip from 'pizzip'
-
 import type { Delimiters } from '../src/documents/schemas'
 
 export const repoRoot = resolve(import.meta.dir, '..')

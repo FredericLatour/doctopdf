@@ -1,6 +1,5 @@
 import { readFile } from 'node:fs/promises'
 import { join } from 'node:path'
-
 import { ThemeNameSchema } from './schemas'
 
 export interface ThemeAssets {

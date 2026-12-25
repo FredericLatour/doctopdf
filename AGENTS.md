@@ -27,7 +27,7 @@ Write clear, cohesive, maintainable code. Prefer the simplest design that fully 
 
 ## Types and validation
 
-- Follow the existing strict TypeScript configuration and Biome conventions; use `import type` for type-only imports.
+- Follow the strict TypeScript configuration and Bun's lint and format rules in `bunfig.toml`. Use `import type` for type-only imports.
 - Treat external input as `unknown`, validate it at the boundary with Zod, and infer request types from the schemas.
 - Prefer narrowing and explicit types over `any`, unchecked casts, non-null assertions, and suppressed diagnostics.
 - Define defaults and validation rules in one place. Keep the schemas for multipart uploads and ZIP uploads consistent when they expose the same options.

@@ -1,0 +1,28 @@
+[fmt]
+semi = false
+singleQuote = true
+ignorePatterns = [
+  "docs/architecture/",
+  "themes/**/template.html",
+  "tests/fixtures/html/",
+  "*.md",
+  "*.yaml",
+  "*.yml",
+]
+
+[fmt.sortImports]
+newlinesBetween = false
+
+[lint]
+ignorePatterns = ["docs/architecture/"]
+
+[lint.rules]
+"@typescript-eslint/consistent-type-imports" = "error"
+"@typescript-eslint/no-non-null-assertion" = "error"
+
+# Chromium keeps both failures in AggregateError.errors when cleanup also fails.
+[[lint.overrides]]
+files = ["src/services/chromium.ts"]
+
+[lint.overrides.rules]
+preserve-caught-error = "off"
