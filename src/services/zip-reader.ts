@@ -1,9 +1,13 @@
 import { posix as pathPosix } from 'node:path'
 import type { Readable } from 'node:stream'
-import { Context, type Effect, Layer } from 'effect'
+import { Context, Data, type Effect, Layer } from 'effect'
 import yauzl from 'yauzl'
-import { InvalidArchive } from '../errors'
 import { cancellable } from './cancellation'
+
+export class InvalidArchive extends Data.TaggedError('InvalidArchive')<{
+  message: string
+  cause?: unknown
+}> {}
 
 export interface ZipExtractResult {
   files: Map<string, Buffer>

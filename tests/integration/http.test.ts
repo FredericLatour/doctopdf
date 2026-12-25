@@ -3,15 +3,15 @@ import { join, parse } from 'node:path'
 import { Effect, Exit } from 'effect'
 import PizZip from 'pizzip'
 import { fillTemplate } from '../../src/documents/docx-template'
+import { DocumentRenderer } from '../../src/services/document-renderer'
+import { TemplateError } from '../../src/services/docx-renderer'
+import { WorkspaceError } from '../../src/services/job-workspace'
+import { renderMarkdownToHtml } from '../../src/services/markdown-renderer'
 import {
   ConversionError,
   InvalidInput,
   RenderTimeout,
-  TemplateError,
-  WorkspaceError,
-} from '../../src/errors'
-import { DocumentRenderer } from '../../src/services/document-renderer'
-import { renderMarkdownToHtml } from '../../src/services/markdown-renderer'
+} from '../../src/shared/errors'
 import { makeTestApp } from '../app'
 import { testConfig } from '../config'
 import {
@@ -88,6 +88,47 @@ describe('http service', () => {
       expect(response.status).toBe(400)
       expect(await response.text()).toContain(
         'At least one document must be provided for rendering',
+      )
+    })
+
+    test(`${endpoint} sends the original UTF-8 HTML directly to the HTML renderer`, async () => {
+      const html =
+        '<!doctype html><p>Résumé {{title}} __STYLES__ **literal**</p>'
+      let printed: unknown
+      const { app } = makeTestApp({
+        htmlRenderer: {
+          render: (input) =>
+            Effect.promise(() => {
+              printed = input
+              return createPdfBytes(['HTML page'])
+            }),
+        },
+      })
+      const response = await app.request(endpoint, {
+        method: 'POST',
+        body: htmlForm(endpoint, html),
+      })
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('content-type')).toBe('application/pdf')
+      expect(printed).toEqual({ format: 'html', html })
+      expect(
+        await parsePdfPageCount(new Uint8Array(await response.arrayBuffer())),
+      ).toBe(1)
+    })
+
+    test(`${endpoint} identifies a missing HTML document`, async () => {
+      const { app } = makeTestApp()
+      const response = await app.request(endpoint, {
+        method: 'POST',
+        body: htmlForm(endpoint),
+      })
+
+      expect(response.status).toBe(400)
+      expect(await response.text()).toBe(
+        endpoint === '/render'
+          ? 'Missing HTML file for field "invoice"'
+          : 'Missing file "reports/invoice.html" in zip archive',
       )
     })
 
@@ -344,6 +385,47 @@ describe('http service', () => {
     }
   })
 
+  test('render-zip resolves normalized paths in manifest order, including repeats', async () => {
+    const printed: string[] = []
+    const { app } = makeTestApp({
+      htmlRenderer: {
+        render: ({ html }) =>
+          Effect.promise(() => {
+            printed.push(html)
+            return createPdfBytes([html])
+          }),
+      },
+    })
+    const zip = new PizZip()
+    zip.file('docs/first.html', 'First')
+    zip.file('docs/second.html', 'Second')
+    const form = new FormData()
+    form.set(
+      'archive',
+      new File([zip.generate({ type: 'arraybuffer' })], 'bundle.zip'),
+    )
+    form.set(
+      'manifest',
+      JSON.stringify({
+        documents: [
+          { file: './docs/second.html', type: 'html' },
+          { file: 'docs/first.html', type: 'html' },
+          { file: 'docs/second.html', type: 'html' },
+        ],
+      }),
+    )
+
+    const response = await app.request('/render-zip', {
+      method: 'POST',
+      body: form,
+    })
+    expect(response.status).toBe(200)
+    expect(printed).toEqual(['Second', 'First', 'Second'])
+    expect(
+      await parsePdfPageCount(new Uint8Array(await response.arrayBuffer())),
+    ).toBe(3)
+  })
+
   test('render returns 400 when a required part is missing', async () => {
     const { app } = makeTestApp()
     const form = new FormData()
@@ -498,6 +580,32 @@ describe('HTTP failure boundary', () => {
     }
   })
 })
+
+function htmlForm(endpoint: string, html?: string) {
+  const form = new FormData()
+  const path = 'reports/invoice.html'
+  const reference =
+    endpoint === '/render' ? { field: 'invoice' } : { file: path }
+  form.set(
+    'manifest',
+    JSON.stringify({
+      variables: { title: 'Templated title' },
+      theme: 'color',
+      documents: [{ ...reference, type: 'html' }],
+    }),
+  )
+  if (endpoint === '/render-zip') {
+    const zip = new PizZip()
+    if (html !== undefined) zip.file(path, html)
+    form.set(
+      'archive',
+      new File([zip.generate({ type: 'arraybuffer' })], 'bundle.zip'),
+    )
+  } else if (html !== undefined) {
+    form.set('invoice', new File([html], 'invoice.html', { type: 'text/html' }))
+  }
+  return form
+}
 
 function markdownForm() {
   const form = new FormData()

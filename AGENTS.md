@@ -4,14 +4,14 @@ Write clear, cohesive, maintainable code. Prefer the simplest design that fully 
 
 ## Project structure
 
-`doctopdf` is a Bun and Hono service that renders DOCX and Markdown documents, merges PDFs in manifest order, and returns the result.
+`doctopdf` is a Bun and Hono service that renders DOCX, Markdown, and self-contained HTML documents, merges PDFs in manifest order, and returns the result.
 
 - `src/main.ts`: scoped application entrypoint using `BunRuntime.runMain` and a shutdown watchdog.
 - `src/app/`: startup service-layer composition.
 - `src/http/`: Hono parsing, validation, HTTP error mapping, and scoped server draining and request-fiber ownership; `createApp` accepts a typed request runner.
-- `src/services/`: the `RenderConfig` service using Effect Config, shared `DocumentRenderer` pipeline, DOCX/Markdown renderers, Chromium lifecycle, PDF merging, job workspaces, ZIP reading, and asynchronous cancellation support.
+- `src/services/`: the `RenderConfig` service using Effect Config, shared `DocumentRenderer` pipeline, DOCX/Markdown renderers, shared `HtmlRenderer` lifecycle for Chromium and Fagus, PDF merging, job workspaces, ZIP reading, and asynchronous cancellation support.
 - `src/documents/`: Zod schemas and inferred types, DOCX templating, HTML theme expansion, and filename helpers.
-- `src/errors.ts`: shared tagged failures and typed deadline handling.
+- `src/shared/errors.ts`: shared tagged failures and typed deadline handling.
 - `themes/`: HTML and CSS assets. `tests/`: unit, HTTP integration, and Docker end-to-end coverage.
 
 ## Code design
@@ -27,7 +27,7 @@ Write clear, cohesive, maintainable code. Prefer the simplest design that fully 
 
 ## Types and validation
 
-- Follow the existing strict TypeScript configuration and Biome conventions; use `import type` for type-only imports.
+- Follow the strict TypeScript configuration and Bun's lint and format rules in `bunfig.toml`. Use `import type` for type-only imports.
 - Treat external input as `unknown`, validate it at the boundary with Zod, and infer request types from the schemas.
 - Prefer narrowing and explicit types over `any`, unchecked casts, non-null assertions, and suppressed diagnostics.
 - Define defaults and validation rules in one place. Keep the schemas for multipart uploads and ZIP uploads consistent when they expose the same options.
@@ -38,10 +38,12 @@ Write clear, cohesive, maintainable code. Prefer the simplest design that fully 
 - Preserve existing manifest shapes, document order, type aliases, and rendering defaults unless the task explicitly changes the contract.
 - Existing DOCX templates use `{name}`; Markdown uses `{{name}}`. Preserve those defaults when adding configuration.
 - When adding delimiter configuration, use **built-in defaults → environment variables, including .env → document override**. Each override supplies a complete, nonempty `start` and `end` pair, independently for each format.
-- HTML theme placeholders remain `{{...}}`, with `__STYLES__` for CSS injection. Document delimiter options must remain independent of theme expansion.
+- Markdown theme placeholders remain `{{...}}`, with `__STYLES__` for CSS injection. Document delimiter options must remain independent of theme expansion.
+- Print standalone HTML directly with JavaScript, network requests, and local file access disabled. Preserve literal placeholders and honor CSS `@page` sizes.
 
 ## Errors and resources
 
+- Define tagged failures alongside the service that raises them. Keep the rendering error union on `DocumentRenderer` and share only errors used across services.
 - Distinguish invalid client input from internal failures. Include actionable context and preserve error causes when wrapping failures.
 - Clean up job directories, streams, browser pages, timers, and processes on failure as well as success. Make resource ownership and cleanup explicit.
 - Keep external operations bounded. When adding a timeout, account for cleanup of the underlying operation.
@@ -61,7 +63,7 @@ bun run test:fast
 ```
 
 - Add focused tests for new behavior and regressions. Assert observable outcomes, including relevant error paths, rather than private implementation details.
-- Keep unit and HTTP integration tests independent of LibreOffice and Chromium. Substitute service layers using `tests/app.ts`; dispose test runtimes.
+- Keep unit and HTTP integration tests independent of LibreOffice, Chromium, and Fagus. Substitute service layers using `tests/app.ts` and dispose test runtimes.
 - Run `bun run test:e2e` when changes affect actual rendering, PDF merging, external conversion tools, or the Docker image. It builds and runs Docker containers.
 - Edit DOCX fixture source XML under `tests/fixtures/docx-src/`, then regenerate with `bun run fixtures:generate`.
 - For documentation-only changes, review accuracy and the diff; runtime tests are unnecessary unless executable behavior changes.

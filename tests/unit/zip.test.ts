@@ -1,6 +1,5 @@
 import { describe, expect, test } from 'bun:test'
 import { join } from 'node:path'
-
 import {
   extractZipFiles,
   normalizeZipPath,

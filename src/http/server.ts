@@ -1,7 +1,7 @@
 import { Effect, Fiber, FiberSet } from 'effect'
-import { ServerError } from '../errors'
 import { RenderConfig } from '../services/config'
 import { createApp, type HttpServices } from './app'
+import { ServerError } from './errors'
 
 /** Stop intake, drain for the configured period, then close remaining sockets.
  * The surrounding scope interrupts request fibers before releasing services.
@@ -26,7 +26,7 @@ export function drainServer(
 export const startServer = Effect.gen(function* () {
   const config = yield* RenderConfig
   // Acquired before the server so requests are interrupted after draining,
-  // and before the dependency layers release browser/profile resources.
+  // and before the dependency layers release renderer/profile resources.
   const requests = yield* FiberSet.make()
   const run = yield* FiberSet.runtime(requests)<HttpServices>()
   const app = createApp({

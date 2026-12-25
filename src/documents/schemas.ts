@@ -14,7 +14,7 @@ export const ThemeNameSchema = z
 
 const documentOptions = {
   filename: z.string().optional(),
-  type: z.enum(['docx', 'markdown', 'md']).default('docx'),
+  type: z.enum(['docx', 'markdown', 'md', 'html']).default('docx'),
   delimiters: DelimitersSchema.optional(),
 }
 

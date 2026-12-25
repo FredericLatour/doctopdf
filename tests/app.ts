@@ -5,6 +5,7 @@ import { createApp } from '../src/http/app'
 import { RenderConfig, type RenderSettings } from '../src/services/config'
 import { DocumentRenderer } from '../src/services/document-renderer'
 import { type DocxInput, DocxRenderer } from '../src/services/docx-renderer'
+import { HtmlRenderer } from '../src/services/html-renderer'
 import { JobWorkspace } from '../src/services/job-workspace'
 import {
   type MarkdownInput,
@@ -28,6 +29,7 @@ export function makeTestApp(
     config?: RenderSettings
     docx?: DocxRenderer['Service']
     markdown?: MarkdownRenderer['Service']
+    htmlRenderer?: HtmlRenderer['Service']
     workspace?: JobWorkspace['Service']
   } = {},
 ) {
@@ -44,11 +46,15 @@ export function makeTestApp(
     render: (input: MarkdownInput) =>
       Effect.promise(() => createPdfBytes([`MD:${input.text.trim()}`])),
   }
+  const htmlRenderer = options.htmlRenderer ?? {
+    render: () => Effect.promise(() => createPdfBytes(['HTML page'])),
+  }
   const layer = DocumentRenderer.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
         Layer.succeed(DocxRenderer, docx),
         Layer.succeed(MarkdownRenderer, markdown),
+        Layer.succeed(HtmlRenderer, htmlRenderer),
         PdfMerger.layer,
         ZipReader.layer,
       ),

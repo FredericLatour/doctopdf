@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test'
-
 import {
   RenderRequestSchema,
   RenderZipRequestSchema,
@@ -58,7 +57,7 @@ for (const { name, schema, document, reference, referenceError } of [
       })
     })
 
-    test.each(['docx', 'markdown', 'md'])(
+    test.each(['docx', 'markdown', 'md', 'html'])(
       'accepts the %s document type',
       (type) => {
         const parsed = schema.parse({ documents: [{ ...document, type }] })

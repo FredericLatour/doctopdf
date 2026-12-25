@@ -2,67 +2,74 @@
   "schema_version": 1,
   "diagram_type": "architecture",
   "meta": {
-    "title": "doctopdf — DOCX/Markdown to merged PDF service",
+    "title": "doctopdf — DOCX, Markdown and HTML to one PDF",
+    "locale": "en",
     "output": "docs/architecture/doctopdf-architecture.html",
     "quality_profile": "showcase",
     "repository": {
-      "url": "https://github.com/FredericLatour/doctopdf.git",
-      "provider": "github",
-      "link_mode": "web",
-      "revision": "325e9c2d08c5907205e0fc9a296f22ceba5eecdf"
+      "url": "https://github.com/FredericLatour/doctopdf",
+      "revision": "a6c2040d016b1a72087152b1851d7aa9593acfcd"
+    },
+    "legend": {
+      "entries": {
+        "backend": {
+          "label": "Service code"
+        },
+        "database": {
+          "label": "Temporary storage"
+        },
+        "external": {
+          "label": "Client or external process"
+        }
+      }
     }
   },
   "components": [
-    { "id": "client", "type": "external", "label": "API client", "sublabel": "multipart / zip upload", "pos": [40, 40], "size": [140, 56] },
-    { "id": "bun", "type": "backend", "label": "Bun server", "sublabel": "Bun.serve :3000", "pos": [40, 176], "size": [140, 60], "sources": [{ "path": "src/http/server.ts", "line": 26, "end_line": 45, "label": "listen + request fibers" }] },
-    { "id": "hono", "type": "backend", "label": "Hono HTTP layer", "sublabel": "POST /render · /render-zip", "pos": [40, 312], "size": [160, 62], "sources": [{ "path": "src/http/app.ts", "line": 23, "end_line": 58, "label": "routes + response" }] },
-    { "id": "config", "type": "backend", "label": "RenderConfig", "sublabel": "Effect Config · env", "pos": [560, 312], "size": [150, 60], "sources": [{ "path": "src/services/config.ts", "line": 14, "end_line": 75, "label": "resolved settings" }] },
-    { "id": "zip", "type": "backend", "label": "ZipReader", "sublabel": "yauzl extract", "pos": [300, 452], "size": [130, 56], "sources": [{ "path": "src/services/zip-reader.ts", "line": 20, "end_line": 33, "label": "read archive" }] },
-    { "id": "renderer", "type": "backend", "label": "DocumentRenderer", "sublabel": "render loop per manifest", "pos": [40, 452], "size": [200, 62], "sources": [{ "path": "src/services/document-renderer.ts", "line": 40, "end_line": 149, "label": "orchestration" }] },
-    { "id": "docx", "type": "backend", "label": "DocxRenderer", "sublabel": "docxtemplater fill", "pos": [30, 600], "size": [150, 60], "sources": [{ "path": "src/services/docx-renderer.ts", "line": 39, "end_line": 102, "label": "fill + convert" }] },
-    { "id": "markdown", "type": "backend", "label": "MarkdownRenderer", "sublabel": "markdown-it + theme", "pos": [500, 600], "size": [170, 60], "sources": [{ "path": "src/services/markdown-renderer.ts", "line": 37, "end_line": 67, "label": "markdown to PDF" }] },
-    { "id": "browser", "type": "backend", "label": "Browser", "sublabel": "Playwright chromium", "pos": [500, 736], "size": [160, 60], "sources": [{ "path": "src/services/browser.ts", "line": 29, "end_line": 119, "label": "session + idle close" }] },
-    { "id": "merger", "type": "backend", "label": "PdfMerger", "sublabel": "pdf-lib pages", "pos": [570, 992], "size": [150, 60], "sources": [{ "path": "src/services/pdf-merger.ts", "line": 15, "end_line": 29, "label": "merge in order" }] },
-    { "id": "soffice", "type": "external", "label": "LibreOffice", "sublabel": "soffice --convert-to pdf", "pos": [40, 1100], "size": [170, 60], "sources": [{ "path": "src/services/docx-renderer.ts", "line": 104, "end_line": 128, "label": "headless conversion" }] },
-    { "id": "chromium", "type": "external", "label": "Chromium", "sublabel": "setContent → page.pdf", "pos": [760, 872], "size": [160, 56], "sources": [{ "path": "src/services/browser.ts", "line": 121, "end_line": 209, "label": "render HTML to PDF" }] },
-    { "id": "workspace", "type": "database", "label": "Job workspace", "sublabel": "/tmp/doctopdf-*/docx + pdf", "pos": [290, 1100], "size": [190, 64], "sources": [{ "path": "src/services/job-workspace.ts", "line": 23, "end_line": 50, "label": "acquire · write · cleanup" }] }
+    {"id": "client", "type": "external", "label": "API client", "sublabel": "Manifest + files or ZIP", "icon": "upload", "pos": [326, 40], "size": [166, 60], "sources": [{"path": "src/http/app.ts", "line": 28, "end_line": 37}, {"path": "src/http/app.ts", "line": 100, "end_line": 134}]},
+    {"id": "bun", "type": "backend", "label": "Bun server", "sublabel": "Default port 3000", "icon": "server", "pos": [306, 166], "size": [206, 60], "sources": [{"path": "src/http/server.ts", "line": 26, "end_line": 45}, {"path": "src/services/config.ts", "line": 14, "end_line": 18}]},
+    {"id": "hono", "type": "backend", "label": "Hono HTTP layer", "sublabel": "POST /render · POST /render-zip", "icon": "gateway", "pos": [306, 282], "size": [206, 60], "sources": [{"path": "src/http/app.ts", "line": 25, "end_line": 53}, {"path": "src/http/app.ts", "line": 101, "end_line": 134}, {"path": "src/http/app.ts", "line": 195, "end_line": 214}], "explanation": "Hono validates the manifest for each route. Invalid input returns HTTP 400, conversion errors return 500 and render timeouts return 504."},
+    {"id": "config", "type": "backend", "label": "RenderConfig", "sublabel": "HTML_RENDERER", "icon": "tool", "pos": [660, 282], "size": [160, 60], "sources": [{"path": "src/services/config.ts", "line": 14, "end_line": 26}, {"path": "src/app/runtime.ts", "line": 12, "end_line": 25}], "explanation": "The service reads the engine setting at startup. The same choice applies to both upload routes."},
+    {"id": "renderer", "type": "backend", "label": "DocumentRenderer", "sublabel": "Render in manifest order", "icon": "sync", "pos": [305, 422], "size": [208, 60], "sources": [{"path": "src/services/document-renderer.ts", "line": 69, "end_line": 85}, {"path": "src/services/document-renderer.ts", "line": 125, "end_line": 151}, {"path": "src/services/document-renderer.ts", "line": 154, "end_line": 195}], "explanation": "The service resolves each manifest entry from a file field or a ZIP path. A missing file fails the request before merging."},
+    {"id": "zip", "type": "backend", "label": "ZipReader", "sublabel": "Manifest entries only", "icon": "filter", "pos": [40, 422], "size": [152, 60], "sources": [{"path": "src/services/zip-reader.ts", "line": 24, "end_line": 36}, {"path": "src/services/zip-reader.ts", "line": 44, "end_line": 74}], "explanation": "The ZIP route checks entry paths and extracts only the files named in the manifest."},
+    {"id": "docx", "type": "backend", "label": "DocxRenderer", "sublabel": "Fill DOCX template", "icon": "doc", "pos": [40, 572], "size": [152, 60], "sources": [{"path": "src/services/docx-renderer.ts", "line": 65, "end_line": 89}, {"path": "src/services/docx-renderer.ts", "line": 103, "end_line": 126}]},
+    {"id": "markdown", "type": "backend", "label": "MarkdownRenderer", "sublabel": "Apply variables and theme", "icon": "edit", "pos": [468, 572], "size": [180, 60], "sources": [{"path": "src/services/markdown-renderer.ts", "line": 58, "end_line": 67}, {"path": "src/services/markdown-renderer.ts", "line": 73, "end_line": 88}, {"path": "src/documents/schemas.ts", "line": 17}], "explanation": "Both markdown and md use the selected theme. The generated HTML goes to the same engine as standalone HTML."},
+    {"id": "html", "type": "backend", "label": "HtmlRenderer", "sublabel": "Shared engine session", "icon": "globe", "pos": [644, 716], "size": [176, 60], "sources": [{"path": "src/services/html-renderer.ts", "line": 31, "end_line": 51}, {"path": "src/services/html-renderer.ts", "line": 67, "end_line": 98}, {"path": "src/services/document-renderer.ts", "line": 139, "end_line": 148}], "explanation": "The uploaded HTML bypasses variable interpolation and theme expansion. The configured engine starts on first use. A single permit serializes rendering for Markdown and standalone HTML."},
+    {"id": "merger", "type": "backend", "label": "PdfMerger", "sublabel": "pdf-lib · ordered merge", "icon": "doc", "pos": [215, 716], "size": [158, 60], "sources": [{"path": "src/services/pdf-merger.ts", "line": 1, "end_line": 13}, {"path": "src/services/document-renderer.ts", "line": 186, "end_line": 194}], "explanation": "The renderer passes PDF paths in manifest order. The merger reads each file, copies all its pages and returns one PDF."},
+    {"id": "soffice", "type": "external", "label": "LibreOffice", "sublabel": "Headless conversion", "icon": "terminal", "pos": [40, 874], "size": [152, 60], "sources": [{"path": "src/services/docx-renderer.ts", "line": 103, "end_line": 126}]},
+    {"id": "workspace", "type": "database", "label": "Job workspace", "sublabel": "Temporary DOCX and PDFs", "icon": "bucket", "pos": [245, 874], "size": [184, 60], "sources": [{"path": "src/services/job-workspace.ts", "line": 27, "end_line": 40}, {"path": "src/services/job-workspace.ts", "line": 52, "end_line": 54}], "explanation": "Each request has its own temporary directory. The request scope removes it after success or failure."},
+    {"id": "chromium", "type": "external", "label": "Chromium", "sublabel": "Playwright · page.pdf", "icon": "globe", "pos": [489, 874], "size": [152, 60], "sources": [{"path": "src/services/chromium.ts", "line": 19, "end_line": 28}, {"path": "src/services/chromium.ts", "line": 65, "end_line": 90}, {"path": "src/services/chromium.ts", "line": 136, "end_line": 164}], "explanation": "Standalone HTML runs with scripts disabled, an offline browser context and blocked requests. Print CSS can set the page size."},
+    {"id": "fagus", "type": "external", "label": "Fagus", "sublabel": "Rust PDF worker", "icon": "terminal", "pos": [686, 874], "size": [134, 60], "sources": [{"path": "src/services/fagus.ts", "line": 3, "end_line": 27}], "explanation": "Fagus receives an HTML string with no base directory or resource resolver. Embed images and fonts in the document."}
   ],
   "boundaries": [
-    { "kind": "region", "label": "doctopdf Bun process — Effect runtime", "wraps": ["bun", "hono", "zip", "renderer", "docx", "markdown", "browser", "merger", "config"], "pad": 16 }
+    {"kind": "region", "label": "doctopdf · Bun process and Effect runtime", "wraps": ["bun", "hono", "config", "renderer", "zip", "docx", "markdown", "html", "merger"], "pad": 16}
   ],
   "connections": [
-    { "id": "client-upload", "from": "client", "to": "bun", "label": "upload" },
-    { "id": "hono-response", "from": "hono", "to": "client", "label": "PDF response", "variant": "emphasis", "fromSide": "left", "toSide": "left", "labelAt": [68, 158] },
-    { "id": "bun-fetch", "from": "bun", "to": "hono", "label": "fetch" },
-    { "id": "hono-render", "from": "hono", "to": "renderer", "label": "RenderInput" },
-    { "id": "config-hono", "from": "config", "to": "hono", "label": "settings", "fromSide": "left", "toSide": "right" },
-    { "id": "renderer-zip", "from": "renderer", "to": "zip", "label": "zip", "fromSide": "right", "toSide": "left" },
-    { "id": "renderer-docx", "from": "renderer", "to": "docx", "label": "DOCX bytes", "fromSide": "bottom", "toSide": "top" },
-    { "id": "renderer-markdown", "from": "renderer", "to": "markdown", "label": "markdown text", "fromSide": "bottom", "toSide": "top" },
-    { "id": "renderer-workspace", "from": "renderer", "to": "workspace", "label": "acquire + write", "fromSide": "bottom", "toSide": "top", "labelAt": [480, 1000] },
-    { "id": "docx-soffice", "from": "docx", "to": "soffice", "label": "spawn headless", "fromSide": "bottom", "toSide": "top" },
-    { "id": "docx-workspace", "from": "docx", "to": "workspace", "label": "filled DOCX", "fromSide": "right", "toSide": "top" },
-    { "id": "soffice-workspace", "from": "soffice", "to": "workspace", "label": "PDF out", "fromSide": "right", "toSide": "left" },
-    { "id": "markdown-browser", "from": "markdown", "to": "browser", "label": "HTML" },
-    { "id": "browser-chromium", "from": "browser", "to": "chromium", "label": "launch · render", "fromSide": "right", "toSide": "left" },
-    { "id": "workspace-merger", "from": "workspace", "to": "merger", "label": "PDFs", "fromSide": "right", "toSide": "left" },
-    { "id": "merger-return", "from": "merger", "to": "renderer", "label": "merged bytes", "variant": "emphasis", "fromSide": "top", "toSide": "top" }
+    {"id": "client-upload", "from": "client", "to": "bun", "label": "Upload", "variant": "emphasis", "citations": [{"path": "src/http/server.ts", "line": 36, "end_line": 40}, {"path": "src/http/app.ts", "line": 28, "end_line": 37}]},
+    {"id": "bun-fetch", "from": "bun", "to": "hono", "label": "Request", "variant": "emphasis", "citations": [{"path": "src/http/server.ts", "line": 31, "end_line": 39}]},
+    {"id": "hono-response", "from": "hono", "to": "client", "label": "PDF or HTTP error", "variant": "emphasis", "fromSide": "left", "toSide": "left", "citations": [{"path": "src/http/app.ts", "line": 44, "end_line": 53}, {"path": "src/http/app.ts", "line": 195, "end_line": 214}]},
+    {"id": "config-hono", "from": "config", "to": "hono", "label": "Form timeout", "fromSide": "left", "toSide": "right", "citations": [{"path": "src/http/app.ts", "line": 32, "end_line": 37}]},
+    {"id": "hono-render", "from": "hono", "to": "renderer", "label": "Valid manifest", "variant": "emphasis", "citations": [{"path": "src/http/app.ts", "line": 32, "end_line": 39}, {"path": "src/http/app.ts", "line": 106, "end_line": 129}]},
+    {"id": "renderer-response", "from": "renderer", "to": "hono", "label": "Merged PDF", "variant": "emphasis", "citations": [{"path": "src/services/document-renderer.ts", "line": 188, "end_line": 194}, {"path": "src/http/app.ts", "line": 38, "end_line": 53}]},
+    {"id": "renderer-zip", "from": "renderer", "to": "zip", "label": "Read ZIP only", "fromSide": "left", "toSide": "right", "citations": [{"path": "src/services/document-renderer.ts", "line": 158, "end_line": 167}]},
+    {"id": "renderer-docx", "from": "renderer", "to": "docx", "label": "DOCX", "fromSide": "left", "toSide": "top", "citations": [{"path": "src/services/document-renderer.ts", "line": 130, "end_line": 137}]},
+    {"id": "renderer-markdown", "from": "renderer", "to": "markdown", "label": "Markdown / md", "fromSide": "bottom", "toSide": "top", "citations": [{"path": "src/services/document-renderer.ts", "line": 139, "end_line": 148}, {"path": "src/documents/schemas.ts", "line": 17}]},
+    {"id": "renderer-html", "from": "renderer", "to": "html", "label": "Standalone HTML", "variant": "emphasis", "fromSide": "right", "toSide": "top", "citations": [{"path": "src/services/document-renderer.ts", "line": 139, "end_line": 142}]},
+    {"id": "markdown-html", "from": "markdown", "to": "html", "label": "Themed HTML", "variant": "emphasis", "fromSide": "bottom", "toSide": "left", "citations": [{"path": "src/services/markdown-renderer.ts", "line": 58, "end_line": 66}]},
+    {"id": "html-pdf", "from": "html", "to": "renderer", "label": "PDF bytes", "fromSide": "top", "toSide": "right", "citations": [{"path": "src/services/document-renderer.ts", "line": 139, "end_line": 151}, {"path": "src/services/markdown-renderer.ts", "line": 58, "end_line": 67}, {"path": "src/services/html-renderer.ts", "line": 90, "end_line": 98}]},
+    {"id": "config-html", "from": "config", "to": "html", "label": "Engine choice", "fromSide": "bottom", "toSide": "top", "citations": [{"path": "src/services/config.ts", "line": 22, "end_line": 24}, {"path": "src/services/html-renderer.ts", "line": 39, "end_line": 45}]},
+    {"id": "html-chromium", "from": "html", "to": "chromium", "label": "chromium (default)", "variant": "emphasis", "fromSide": "bottom", "toSide": "top", "citations": [{"path": "src/services/config.ts", "line": 22, "end_line": 24}, {"path": "src/services/html-renderer.ts", "line": 31, "end_line": 45}, {"path": "src/services/chromium.ts", "line": 65, "end_line": 90}]},
+    {"id": "html-fagus", "from": "html", "to": "fagus", "label": "fagus", "fromSide": "bottom", "toSide": "top", "citations": [{"path": "src/services/config.ts", "line": 22, "end_line": 24}, {"path": "src/services/html-renderer.ts", "line": 31, "end_line": 45}, {"path": "src/services/fagus.ts", "line": 16, "end_line": 26}]},
+    {"id": "docx-soffice", "from": "docx", "to": "soffice", "label": "Convert", "fromSide": "bottom", "toSide": "top", "citations": [{"path": "src/services/docx-renderer.ts", "line": 79, "end_line": 89}, {"path": "src/services/docx-renderer.ts", "line": 111, "end_line": 126}]},
+    {"id": "docx-workspace", "from": "docx", "to": "workspace", "label": "Filled DOCX", "fromSide": "bottom", "toSide": "left", "citations": [{"path": "src/services/document-renderer.ts", "line": 130, "end_line": 137}, {"path": "src/services/docx-renderer.ts", "line": 68, "end_line": 79}]},
+    {"id": "soffice-workspace", "from": "soffice", "to": "workspace", "label": "PDF", "fromSide": "right", "toSide": "left", "citations": [{"path": "src/services/docx-renderer.ts", "line": 111, "end_line": 126}]},
+    {"id": "renderer-workspace", "from": "renderer", "to": "workspace", "label": "Save rendered PDFs", "fromSide": "bottom", "toSide": "top", "citations": [{"path": "src/services/document-renderer.ts", "line": 139, "end_line": 151}, {"path": "src/services/job-workspace.ts", "line": 34, "end_line": 40}]},
+    {"id": "workspace-merger", "from": "workspace", "to": "merger", "label": "PDF files", "fromSide": "top", "toSide": "bottom", "citations": [{"path": "src/services/pdf-merger.ts", "line": 5, "end_line": 12}]},
+    {"id": "renderer-merge", "from": "renderer", "to": "merger", "label": "PDF paths", "fromSide": "bottom", "toSide": "top", "citations": [{"path": "src/services/document-renderer.ts", "line": 186, "end_line": 194}, {"path": "src/services/pdf-merger.ts", "line": 5, "end_line": 12}]},
+    {"id": "merger-return", "from": "merger", "to": "renderer", "label": "Merged bytes", "variant": "emphasis", "fromSide": "top", "toSide": "bottom", "citations": [{"path": "src/services/document-renderer.ts", "line": 186, "end_line": 194}, {"path": "src/services/pdf-merger.ts", "line": 5, "end_line": 13}]}
   ],
   "cards": [
-    { "dot": "cyan", "title": "Pipeline", "items": [
-      "Manifest order drives the loop; each document becomes one PDF",
-      "ZipReader extracts only manifest-listed entries, paths normalized",
-      "PdfMerger copies pages in order with pdf-lib, uninterruptible"
-    ] },
-    { "dot": "emerald", "title": "Isolation & cleanup", "items": [
-      "Each request gets a /tmp/doctopdf-* job dir, removed on scope exit",
-      "soffice runs detached in its own process group, SIGTERM then SIGKILL",
-      "Chromium renders theme-expanded HTML, A4 print background on"
-    ] },
-    { "dot": "rose", "title": "Config & shutdown", "items": [
-      "RenderConfig resolves port, timeouts and delimiter pairs from env",
-      "Every service reads its own settings from RenderConfig via layers",
-      "Shutdown drains intake, interrupts request fibers, releases layers"
-    ] }
+    {"dot": "cyan", "title": "One ordered result", "items": ["Both upload routes use the same manifest order. A missing document returns HTTP 400 before the merge."]},
+    {"dot": "emerald", "title": "One engine per service", "items": ["HTML_RENDERER selects Chromium by default or Fagus for both Markdown and HTML. Restart the service to switch engines."]},
+    {"dot": "amber", "title": "Standalone HTML", "items": ["Use inline styles and embedded assets. Placeholders stay literal, and the document’s own print CSS controls the layout."]}
   ]
 }

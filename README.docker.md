@@ -1,8 +1,8 @@
 # doctopdf
 
-An HTTP service that converts DOCX and Markdown documents into a single merged PDF.
+An HTTP service that converts DOCX, Markdown, and self-contained HTML documents into a single merged PDF.
 
-Upload your documents with a JSON manifest to choose their order, supply optional placeholder values, and select a theme for Markdown. The image includes LibreOffice, Chromium, the `default` and `color` themes, and DejaVu, Liberation, and Carlito fonts.
+Upload your documents with a JSON manifest to choose their order, supply optional placeholder values, and select a theme for Markdown. The image includes LibreOffice, Chromium, Fagus, the `default` and `color` themes, and DejaVu, Liberation, and Carlito fonts.
 
 ## Quick start
 
@@ -44,6 +44,8 @@ The response is a PDF containing the DOCX document followed by the Markdown docu
 
 Placeholder substitution is optional. DOCX uses `{title}` and Markdown uses `{{title}}` by default; values come from `variables`. Documents without placeholders can be converted directly.
 
+For a finished HTML document, use `{"field":"invoice","type":"html"}` and upload `invoice=@./invoice.html`. Both engines print the document's own CSS with A4 as the fallback for `@page`. Embed images and fonts with `data:` URLs. Standalone HTML uses literal text, runs with JavaScript disabled, and blocks network and local file access.
+
 The service also accepts ZIP uploads through `POST /render-zip`. See the [full API documentation](https://github.com/FredericLatour/doctopdf#endpoints) for the ZIP manifest, request options, and examples.
 
 ## Image tags and platforms
@@ -63,19 +65,23 @@ Pass environment variables with Docker's `-e` or `--env-file` options. For examp
 ```bash
 docker run -d --name doctopdf --restart unless-stopped \
   -p 127.0.0.1:3000:3000 \
+  -e HTML_RENDERER=fagus \
   -e DOCX_TIMEOUT_MS=90000 \
   -e MARKDOWN_IDLE_MS=60000 \
   fredericlatour/doctopdf:latest
 ```
+
+The example selects Fagus for both standalone HTML and Markdown. Omit `-e HTML_RENDERER=fagus` to use Chromium. Only the selected renderer starts. There is no automatic fallback. Fagus skips scripts and remote assets even in Markdown, so embed any required images and fonts. DOCX always uses LibreOffice.
 
 Common settings:
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `PORT` | `3000` | Port inside the container; update the port mapping if changed. |
+| `HTML_RENDERER` | `chromium` | Set `chromium` or `fagus` for Markdown and HTML. Empty or unknown values prevent startup. |
 | `DOCX_TIMEOUT_MS` | `60000` | Timeout for each LibreOffice conversion. |
-| `MARKDOWN_TIMEOUT_MS` | `30000` | Markdown rendering budget after acquiring the browser; `0` disables this budget. |
-| `MARKDOWN_IDLE_MS` | `0` | Close Chromium after this idle period; `0` keeps it until shutdown. |
+| `MARKDOWN_TIMEOUT_MS` | `30000` | Per-document rendering budget for Markdown and HTML with either engine. Use `0` to disable it. |
+| `MARKDOWN_IDLE_MS` | `0` | Close the selected renderer after this idle period. `0` keeps it until shutdown. |
 | `FORMDATA_TIMEOUT_MS` | `30000` | Multipart upload parsing budget; `0` disables it. |
 | `SHUTDOWN_TIMEOUT_MS` | `10000` | Drain period before interrupting remaining requests during shutdown. |
 

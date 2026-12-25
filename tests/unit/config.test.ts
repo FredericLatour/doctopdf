@@ -3,6 +3,18 @@ import { ConfigProvider, Effect, Exit, Layer, ManagedRuntime } from 'effect'
 import { RenderConfig } from '../../src/services/config'
 import { testConfig } from '../config'
 
+test('chooses Chromium by default and validates the HTML renderer at startup', () => {
+  expect(testConfig().htmlRenderer).toBe('chromium')
+  for (const renderer of ['chromium', 'fagus'] as const) {
+    expect(testConfig({ HTML_RENDERER: renderer }).htmlRenderer).toBe(renderer)
+  }
+  for (const invalid of ['', 'unknown']) {
+    expect(() => testConfig({ HTML_RENDERER: invalid })).toThrow(
+      'HTML_RENDERER',
+    )
+  }
+})
+
 test('validates numeric bounds while allowing disabled optional deadlines', () => {
   expect(
     testConfig({ MARKDOWN_TIMEOUT_MS: '0', MARKDOWN_IDLE_MS: '0' })

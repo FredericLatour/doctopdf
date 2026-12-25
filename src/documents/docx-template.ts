@@ -1,7 +1,6 @@
 import type { Buffer } from 'node:buffer'
 import Docxtemplater from 'docxtemplater'
 import PizZip from 'pizzip'
-
 import type { Delimiters } from './schemas'
 
 export interface TemplateOptions {

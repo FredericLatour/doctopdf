@@ -93,7 +93,7 @@ body {
 }
 
 .doc-body code {
-  font-family: "Liberation Mono", "DejaVu Sans Mono", monospace;
+  font-family: 'Liberation Mono', 'DejaVu Sans Mono', monospace;
   background: #f3f4f6;
   padding: 2px 4px;
   border-radius: 4px;

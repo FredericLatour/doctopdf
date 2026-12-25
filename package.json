@@ -4,14 +4,14 @@
   "type": "module",
   "private": true,
   "version": "2.0.1",
-  "packageManager": "bun@1.4.4",
+  "packageManager": "bun@1.5.0",
   "scripts": {
     "dev": "bun run --watch src/main.ts",
     "start": "bun run src/main.ts",
-    "format": "biome format --write .",
-    "format:check": "biome format .",
-    "lint": "biome lint .",
-    "check": "biome check .",
+    "format": "bun fmt",
+    "format:check": "bun fmt --check",
+    "lint": "bun lint",
+    "check": "bun run format:check && bun run lint",
     "typecheck": "tsc --noEmit",
     "test:fast": "bun test tests/unit tests/integration",
     "test:e2e": "bun test tests/e2e",
@@ -19,23 +19,23 @@
     "fixtures:generate": "bun run tests/fixtures/generate-fixtures.ts"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.7",
-    "@types/bun": "^1.4.4",
-    "@types/node": "^26.6.6",
+    "@types/bun": "^1.5.0",
+    "@types/node": "^26.6.12",
     "@types/yauzl": "^3.4.0"
   },
   "peerDependencies": {
-    "typescript": "^7.0.2"
+    "typescript": "^7.1.2"
   },
   "dependencies": {
-    "@effect/platform-bun": "4.1.4",
-    "docxtemplater": "^3.71.1",
-    "effect": "4.1.4",
-    "hono": "^4.13.18",
-    "markdown-it": "^15.0.3",
+    "@effect/platform-bun": "4.2.2",
+    "docxtemplater": "^3.72.0",
+    "effect": "4.2.2",
+    "fagus": "1.5.1",
+    "hono": "^5.0.5",
+    "markdown-it": "^15.2.1",
     "pdf-lib": "^1.17.1",
     "pizzip": "^3.3.0",
-    "playwright-core": "^1.65.0",
+    "playwright-core": "^1.66.1",
     "yauzl": "^3.4.0",
     "zod": "^4.6.7"
   }
