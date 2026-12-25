@@ -51,7 +51,7 @@ The service also accepts ZIP uploads through `POST /render-zip`. See the [full A
 ## Image tags and platforms
 
 - `latest`: the most recently published stable release.
-- Version tags, such as `2.0.0`: a specific release, without the Git tag's `v` prefix. This is a naming example; check the available tags before pulling.
+- Version tags pin a specific release. Use `fredericlatour/doctopdf:2.1.0` for the first stable release with standalone HTML and Fagus support.
 - Prerelease tags, such as `2.0.0-rc.1`: preview releases that do not update `latest`.
 
 Images are published for **linux/amd64**. Native ARM64 images are not currently published.
