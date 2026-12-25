@@ -312,7 +312,7 @@ HTML_RENDERER=fagus bun start
 
 To run outside Docker, the host machine needs:
 
-- Bun 1.4.4 (also pinned in `package.json` and the Docker image)
+- Bun 1.5.0 (pinned in [mise.toml](mise.toml), [package.json](package.json), and the [Dockerfile](Dockerfile))
 - LibreOffice with `soffice` available on `PATH`
 - For the default renderer, a Chromium executable available to Playwright or specified by `CHROMIUM_PATH`
 - For Fagus, install the platform-specific worker with `bun install` and keep optional dependencies enabled
@@ -325,8 +325,10 @@ The service uses:
 
 ### Start the service
 
+If you use mise, run `mise install` in the repository root. The project pin leaves your global default unchanged. If your shell hasn't activated mise, prefix the commands below with `mise exec --`. For example, `mise exec -- bun --version` should print `1.5.0`.
+
 ```bash
-bun install
+bun install --frozen-lockfile
 bun dev
 ```
 

@@ -142,9 +142,7 @@
       caption { margin-bottom: 0.52rem; }
       th, td { padding: 0.63rem 0; text-align: right; white-space: nowrap; }
       th { border-bottom: 1px solid var(--ink); }
-      th:first-child, td:first-child { text-align: left; white-space: normal; }
       tbody td { border-bottom: 1px solid var(--line); }
-      tbody td:last-child { font-weight: 600; }
       tfoot th, tfoot td {
         border: 0;
         font-size: 0.76rem;
@@ -155,6 +153,8 @@
         color: var(--muted);
       }
 
+      th:first-child, td:first-child { text-align: left; white-space: normal; }
+      tbody td:last-child { font-weight: 600; }
       tfoot th:first-child { text-align: right; }
       tfoot tr:first-child > * { padding-top: 0.95rem; }
       .balance {
