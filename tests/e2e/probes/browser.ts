@@ -28,7 +28,8 @@ const runtime = ManagedRuntime.make(
     Layer.provide(ConfigProvider.layer(provider)),
   ),
 )
-const render = (html: string) => Browser.use((browser) => browser.render(html))
+const render = (html: string) =>
+  Browser.use((browser) => browser.render({ format: 'markdown', html }))
 try {
   assert((await runtime.runPromise(render('<h1>Warm up</h1>'))).length > 100)
   const abort = new AbortController()

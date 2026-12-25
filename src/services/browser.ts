@@ -1,12 +1,21 @@
 import { Context, Effect, type Fiber, Layer, Scope, Semaphore } from 'effect'
-import { chromium, errors as playwrightErrors } from 'playwright-core'
+import {
+  chromium,
+  type Page,
+  errors as playwrightErrors,
+} from 'playwright-core'
 import { ConversionError, deadline, RenderTimeout } from '../errors'
 import { cancellable } from './cancellation'
 import { RenderConfig, type RenderSettings } from './config'
 
+interface BrowserInput {
+  format: 'markdown' | 'html'
+  html: string
+}
+
 export interface BrowserSession {
   isConnected: () => boolean
-  render: (html: string, signal: AbortSignal) => Promise<Uint8Array>
+  render: (input: BrowserInput, signal: AbortSignal) => Promise<Uint8Array>
   close: () => Promise<void>
 }
 export type BrowserLauncher = (
@@ -17,7 +26,7 @@ export class Browser extends Context.Service<
   Browser,
   {
     render: (
-      html: string,
+      input: BrowserInput,
     ) => Effect.Effect<Uint8Array, ConversionError | RenderTimeout>
   }
 >()('doctopdf/Browser') {
@@ -48,7 +57,7 @@ export function makeBrowserLayer(launch: BrowserLauncher) {
           : Effect.void
       })
       yield* Effect.addFinalizer(() => close)
-      const render = (html: string) =>
+      const render = (input: BrowserInput) =>
         gate.withPermit(
           Effect.gen(function* () {
             generation++
@@ -79,7 +88,7 @@ export function makeBrowserLayer(launch: BrowserLauncher) {
               ))
             return yield* deadline(
               cancellable(
-                (signal) => current.render(html, signal),
+                (signal) => current.render(input, signal),
                 (cause) =>
                   browserFailure(
                     'browser.render',
@@ -87,7 +96,7 @@ export function makeBrowserLayer(launch: BrowserLauncher) {
                     config.markdownTimeoutMs,
                   ),
               ),
-              'markdown',
+              input.format,
               config.markdownTimeoutMs,
             )
           }).pipe(
@@ -155,21 +164,38 @@ async function launchBrowser(config: RenderSettings): Promise<BrowserSession> {
     return {
       isConnected: () => !closing && browser.isConnected(),
       close,
-      render: async (html, signal) => {
+      render: async ({ format, html }, signal) => {
         const abort = () => {
           void close().catch(() => undefined)
         }
         signal.addEventListener('abort', abort, { once: true })
         try {
           signal.throwIfAborted()
-          const context = await browser.newContext()
+          const standalone = format === 'html'
+          const context = await browser.newContext(
+            standalone
+              ? {
+                  javaScriptEnabled: false,
+                  offline: true,
+                  serviceWorkers: 'block',
+                }
+              : {},
+          )
           const outcome = await (async () => {
             const page = await context.newPage()
-            await page.setContent(html, {
-              waitUntil: config.waitUntil,
-              timeout: config.markdownTimeoutMs,
+            if (standalone) {
+              await loadHtmlDocument(page, html, config.markdownTimeoutMs)
+            } else {
+              await page.setContent(html, {
+                waitUntil: config.waitUntil,
+                timeout: config.markdownTimeoutMs,
+              })
+            }
+            return await page.pdf({
+              format: 'A4',
+              printBackground: true,
+              preferCSSPageSize: standalone,
             })
-            return await page.pdf({ format: 'A4', printBackground: true })
           })().then(
             (value) => ({ ok: true as const, value }),
             (error: unknown) => ({ ok: false as const, error }),
@@ -206,6 +232,36 @@ async function launchBrowser(config: RenderSettings): Promise<BrowserSession> {
     }
     throw error
   }
+}
+
+async function loadHtmlDocument(page: Page, html: string, timeout: number) {
+  // Fulfill the document in memory so Chromium enforces the policy before
+  // parsing any markup, without rewriting the doctype or using a file URL.
+  const url = 'https://document.invalid/'
+  await page.context().route('**/*', (route) => route.abort('blockedbyclient'))
+  await page.route(
+    url,
+    (route) =>
+      route.fulfill({
+        contentType: 'text/html; charset=utf-8',
+        headers: {
+          'Content-Security-Policy': [
+            'sandbox',
+            "default-src 'none'",
+            "base-uri 'none'",
+            "style-src 'unsafe-inline' data:",
+            'img-src data:',
+            'font-src data:',
+            'media-src data:',
+          ].join('; '),
+          'X-DNS-Prefetch-Control': 'off',
+        },
+        body: html,
+      }),
+    { times: 1 },
+  )
+  await page.emulateMedia({ media: 'print' })
+  await page.goto(url, { waitUntil: 'load', timeout })
 }
 
 function browserFailure(stage: string, cause: unknown, timeoutMs: number) {

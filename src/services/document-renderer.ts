@@ -8,6 +8,7 @@ import {
 } from '../documents/filenames'
 import type { DocumentDescriptor } from '../documents/schemas'
 import { InvalidInput, MissingDocument, type RenderError } from '../errors'
+import { Browser } from './browser'
 import { RenderConfig } from './config'
 import { DocxRenderer } from './docx-renderer'
 import { JobWorkspace } from './job-workspace'
@@ -44,6 +45,7 @@ export class DocumentRenderer extends Context.Service<
       const workspace = yield* JobWorkspace
       const docx = yield* DocxRenderer
       const markdown = yield* MarkdownRenderer
+      const browser = yield* Browser
       const pdf = yield* PdfMerger
       const zip = yield* ZipReader
       return {
@@ -75,7 +77,7 @@ export class DocumentRenderer extends Context.Service<
                     new MissingDocument({
                       message:
                         input.source.kind === 'multipart'
-                          ? `Missing DOCX file for field "${spec.reference}"`
+                          ? `Missing ${spec.type.toUpperCase()} file for field "${spec.reference}"`
                           : `Missing file "${spec.reference}" in zip archive`,
                     }),
                   )
@@ -91,8 +93,6 @@ export class DocumentRenderer extends Context.Service<
                           }),
                       })
                     : source
-                const format = spec.type === 'docx' ? 'docx' : 'markdown'
-                const delimiters = spec.delimiters ?? config.delimiters[format]
                 const name = spec.filename ?? file?.name ?? spec.reference
                 const stem = `${index + 1}-${sanitizeFilename(spec.type === 'docx' ? ensureDocxExtension(name) : ensurePdfExtension(name))}`
                 yield* Effect.logInfo('Rendering document').pipe(
@@ -106,16 +106,21 @@ export class DocumentRenderer extends Context.Service<
                     return yield* docx.render({
                       bytes,
                       variables: input.variables,
-                      delimiters,
+                      delimiters: spec.delimiters ?? config.delimiters.docx,
                       path: join(job.docx, stem),
                       outputDir: job.pdf,
                     })
-                  const rendered = yield* markdown.render({
-                    text: bytes.toString('utf8'),
-                    variables: input.variables,
-                    theme: input.theme,
-                    delimiters,
-                  })
+                  const text = bytes.toString('utf8')
+                  const rendered =
+                    spec.type === 'html'
+                      ? yield* browser.render({ format: 'html', html: text })
+                      : yield* markdown.render({
+                          text,
+                          variables: input.variables,
+                          theme: input.theme,
+                          delimiters:
+                            spec.delimiters ?? config.delimiters.markdown,
+                        })
                   const path = join(job.pdf, stem)
                   yield* workspace.write(path, rendered)
                   return path

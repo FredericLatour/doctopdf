@@ -1,8 +1,10 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test'
 import { mkdtemp, writeFile } from 'node:fs/promises'
 import { join } from 'node:path'
+import { PDFDocument } from 'pdf-lib'
 import PizZip from 'pizzip'
 
+import type { Delimiters } from '../../src/documents/schemas'
 import {
   cleanupDir,
   createZipFromFiles,
@@ -61,6 +63,37 @@ async function extractTextWithContainer(
     containerPath,
     '-',
   ])
+}
+
+function documentForm(
+  endpoint: string,
+  files: Array<{
+    name: string
+    type: string
+    bytes: Uint8Array
+    delimiters?: Delimiters
+  }>,
+  variables: Record<string, string>,
+) {
+  const form = new FormData()
+  const zip = endpoint === '/render-zip' ? new PizZip() : undefined
+  const documents = files.map(({ name, type, bytes, delimiters }) => {
+    if (zip) {
+      const file = `docs/${name}`
+      zip.file(file, bytes)
+      return { file, type, delimiters }
+    }
+    form.set(name, new File([bytes], name))
+    return { field: name, type, delimiters }
+  })
+  form.set('manifest', JSON.stringify({ variables, documents }))
+  if (zip) {
+    form.set(
+      'archive',
+      new File([zip.generate({ type: 'arraybuffer' })], 'bundle.zip'),
+    )
+  }
+  return form
 }
 
 describe('docker e2e', () => {
@@ -188,59 +221,77 @@ describe('docker e2e', () => {
     expect(text).toContain('Prepared for Acme')
   }, 120000)
 
-  test('render preserves document order in the merged pdf text', async () => {
-    const form = new FormData()
-    form.set(
-      'manifest',
-      JSON.stringify({
-        variables: {
-          title: 'DOCX-FIRST-MARKER',
-        },
-        outputName: 'ordered.pdf',
-        documents: [
-          { field: 'docxFirst', type: 'docx' },
-          { field: 'markdownSecond', type: 'markdown' },
-        ],
-      }),
-    )
-    form.set(
-      'docxFirst',
-      new File(
-        [await fixtureBytes('simple-template.docx')],
-        'simple-template.docx',
-      ),
-    )
-    form.set(
-      'markdownSecond',
-      new File(
+  test.each(['/render', '/render-zip'])(
+    '%s preserves HTML print layout and page order between DOCX and Markdown',
+    async (endpoint) => {
+      const form = documentForm(
+        endpoint,
         [
-          '# MARKDOWN-SECOND-MARKER\n\nThis page should come after the DOCX page.\n',
+          {
+            name: 'cover.docx',
+            type: 'docx',
+            bytes: await fixtureBytes('simple-template.docx'),
+          },
+          {
+            name: 'invoice.html',
+            type: 'html',
+            bytes: await fixtureBytes('html/invoice.html'),
+          },
+          {
+            name: 'summary.md',
+            type: 'markdown',
+            bytes: await fixtureBytes('markdown/simple.md'),
+          },
         ],
-        'ordered.md',
-        { type: 'text/markdown' },
-      ),
-    )
+        { title: 'Quarterly Review', customerName: 'Acme' },
+      )
+      const response = await fetch(`http://127.0.0.1:${port}${endpoint}`, {
+        method: 'POST',
+        body: form,
+      })
+      expect(response.status).toBe(200)
+      const bytes = new Uint8Array(await response.arrayBuffer())
+      const pdf = await PDFDocument.load(bytes)
+      expect(pdf.getPageCount()).toBe(4)
+      for (const page of pdf.getPages().slice(1, 3)) {
+        // A5 in PDF points, allowing for Chromium's pixel rounding.
+        expect(Math.abs(page.getWidth() - 420)).toBeLessThan(2)
+        expect(Math.abs(page.getHeight() - 595)).toBeLessThan(2)
+      }
+      const pdfPath = join(tempDir, 'ordered.pdf')
+      await writeFile(pdfPath, bytes)
+      const pages = (await extractTextWithContainer(pdfPath)).split('\f')
+      expect(pages[0]).toContain('Simple fixture')
+      expect(pages[1]).toContain('Summer trail guide')
+      expect(pages[1]).toContain('€2,040.00')
+      expect(pages[2]).toContain('Work log')
+      expect(pages[2]).toContain('36 hours')
+      expect(pages[3]).toContain('Prepared for Acme')
 
-    const response = await fetch(`http://127.0.0.1:${port}/render`, {
-      method: 'POST',
-      body: form,
-    })
+      const images = await runDocker([
+        'exec',
+        containerName,
+        'pdfimages',
+        '-list',
+        '/tmp/ordered.pdf',
+      ])
+      // The landscape includes an embedded PNG of the treeline on both pages.
+      const treelines = images.matchAll(
+        /^\s*(\d+)\s+\d+\s+image\s+640\s+200\b/gm,
+      )
+      expect(Array.from(treelines, (match) => match[1])).toEqual(['2', '3'])
+    },
+    120000,
+  )
 
-    expect(response.status).toBe(200)
-    const bytes = new Uint8Array(await response.arrayBuffer())
-    expect(await parsePdfPageCount(bytes)).toBeGreaterThanOrEqual(2)
-
-    const pdfPath = join(tempDir, 'ordered.pdf')
-    await writeFile(pdfPath, bytes)
-
-    const text = await extractTextWithContainer(pdfPath)
-    const docxIndex = text.indexOf('DOCX-FIRST-MARKER')
-    const markdownIndex = text.indexOf('MARKDOWN-SECOND-MARKER')
-
-    expect(docxIndex).toBeGreaterThanOrEqual(0)
-    expect(markdownIndex).toBeGreaterThanOrEqual(0)
-    expect(docxIndex).toBeLessThan(markdownIndex)
-  }, 120000)
+  test('standalone HTML uses A4 and blocks scripts, network and local files', async () => {
+    const script = await Bun.file(
+      join(repoRoot, 'tests/e2e/probes/html.ts'),
+    ).text()
+    expect(
+      await runDocker(['exec', containerName, 'bun', '--eval', script]),
+    ).toContain('verified')
+  }, 30000)
 
   test('render-zip returns 400 when a manifest file is missing from the archive', async () => {
     const zipPath = join(tempDir, 'bundle-missing-member.zip')
@@ -330,38 +381,11 @@ describe('docker e2e', () => {
       ]
 
       for (const endpoint of ['/render', '/render-zip']) {
-        const form = new FormData()
-        form.set(
-          'manifest',
-          JSON.stringify({
-            variables: {
-              title: 'E2E-CONFIGURED-TITLE',
-              customerName: 'MD-ENV-MARKER',
-              subtitle: 'MD-OVERRIDE-MARKER',
-            },
-            documents: files.map((file, index) => ({
-              ...(endpoint === '/render'
-                ? { field: `document${index}` }
-                : { file: `docs/${file.name}` }),
-              type: file.type,
-              delimiters: file.delimiters,
-            })),
-          }),
-        )
-        if (endpoint === '/render') {
-          for (const [index, file] of files.entries()) {
-            form.set(`document${index}`, new File([file.bytes], file.name))
-          }
-        } else {
-          const zip = new PizZip()
-          for (const file of files) {
-            zip.file(`docs/${file.name}`, file.bytes)
-          }
-          form.set(
-            'archive',
-            new File([zip.generate({ type: 'arraybuffer' })], 'bundle.zip'),
-          )
-        }
+        const form = documentForm(endpoint, files, {
+          title: 'E2E-CONFIGURED-TITLE',
+          customerName: 'MD-ENV-MARKER',
+          subtitle: 'MD-OVERRIDE-MARKER',
+        })
 
         const response = await fetch(
           `http://127.0.0.1:${configuredPort}${endpoint}`,

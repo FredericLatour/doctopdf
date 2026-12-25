@@ -11,7 +11,7 @@ import { ZipReader } from '../services/zip-reader'
 export function makeAppLayer() {
   const renderers = Layer.mergeAll(
     DocxRenderer.layer,
-    MarkdownRenderer.layer.pipe(Layer.provide(Browser.layer)),
+    MarkdownRenderer.layer.pipe(Layer.provideMerge(Browser.layer)),
     PdfMerger.layer,
     ZipReader.layer,
   )

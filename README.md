@@ -1,8 +1,8 @@
 # doctopdf
 
-**Turn a batch of DOCX and Markdown documents into a single merged PDF — templated, themed, and ordered — with one HTTP request.**
+**Turn DOCX, Markdown, and self-contained HTML documents into a single PDF with one HTTP request.**
 
-*A Bun + Hono service with an Effect-based pipeline: DOCX templating via docxtemplater and LibreOffice, Markdown theming and rendering via Chromium, deterministic page merging via pdf-lib.*
+*A Bun + Hono service using Effect, LibreOffice for DOCX, Chromium for Markdown and HTML, and pdf-lib for merging pages.*
 
 ![doctopdf architecture diagram](docs/architecture/doctopdf-architecture.svg)
 
@@ -10,20 +10,21 @@ The interactive version of this diagram lives at
 [`docs/architecture/doctopdf-architecture.html`](docs/architecture/doctopdf-architecture.html),
 and `docs/architecture/doctopdf-architecture.json` is its editable source.
 
-It supports two input types:
+You can mix three input types in a single request.
 
 - DOCX templates rendered with `docxtemplater`
 - Markdown files rendered to themed HTML, then printed to PDF with Chromium
+- [Self-contained HTML](#self-contained-html) files printed with their own layout and styles
 
 The service accepts either individual multipart file uploads or a single zip archive, converts each document to PDF, merges the PDFs in manifest order, and streams the final file back in the response.
 
 ## How it works
 
 1. The client sends a multipart request containing a JSON manifest plus document files.
-2. Each DOCX file is filled with manifest variables.
-3. Each Markdown file is expanded with manifest variables, injected into a theme, and rendered to PDF.
-4. LibreOffice converts DOCX outputs to PDF.
-5. The generated PDFs are merged with `pdf-lib`.
+2. LibreOffice converts each DOCX file after template expansion.
+3. Chromium prints Markdown after variable expansion and theme application.
+4. Chromium prints standalone HTML using the document's own print CSS.
+5. `pdf-lib` merges all pages in manifest order.
 6. The merged PDF is returned as `application/pdf`.
 
 ## Endpoints
@@ -63,6 +64,10 @@ Manifest shape:
       "filename": "cover.docx"
     },
     {
+      "field": "invoice",
+      "type": "html"
+    },
+    {
       "field": "summary",
       "type": "markdown",
       "filename": "summary.pdf"
@@ -74,11 +79,11 @@ Manifest shape:
 Notes:
 
 - `documents` must contain at least one entry.
-- `type` can be `docx`, `markdown`, or `md`.
+- `type` can be `docx` (the default), `markdown`, `md`, or `html`.
 - `filename` is optional. If omitted, the uploaded filename is used.
 - `outputName` defaults to `document.pdf`.
 - Files are merged in the order listed in `documents`.
-- `documents[].delimiters` can override the placeholder syntax for one document; see [Custom delimiters](#custom-delimiters).
+- `documents[].delimiters` can override the placeholder syntax for one DOCX or Markdown document. See [Custom delimiters](#custom-delimiters).
 
 Example:
 
@@ -90,10 +95,12 @@ curl -X POST http://localhost:3000/render \
     "outputName":"quarterly-review.pdf",
     "documents":[
       {"field":"cover","type":"docx"},
+      {"field":"invoice","type":"html"},
       {"field":"summary","type":"markdown"}
     ]
   }' \
   -F 'cover=@./cover.docx' \
+  -F 'invoice=@./invoice.html' \
   -F 'summary=@./summary.md' \
   -o quarterly-review.pdf
 ```
@@ -123,6 +130,10 @@ Manifest shape:
       "type": "docx"
     },
     {
+      "file": "reports/invoice.html",
+      "type": "html"
+    },
+    {
       "file": "sections/summary.md",
       "type": "markdown",
       "filename": "summary.pdf"
@@ -136,7 +147,7 @@ Notes:
 - `documents[].file` must match a path inside the zip archive.
 - Zip paths are normalized and rejected if they are absolute or contain `..`.
 - Files are extracted and rendered only if they are listed in the manifest.
-- Each document can set `delimiters` in the same way as individual uploads; see [Custom delimiters](#custom-delimiters).
+- DOCX and Markdown entries accept the same [custom delimiters](#custom-delimiters) as individual uploads.
 
 Example:
 
@@ -148,11 +159,29 @@ curl -X POST http://localhost:3000/render-zip \
     "outputName":"quarterly-review.pdf",
     "documents":[
       {"file":"cover.docx","type":"docx"},
-      {"file":"summary.md","type":"markdown"}
+      {"file":"reports/invoice.html","type":"html"},
+      {"file":"sections/summary.md","type":"markdown"}
     ]
   }' \
   -F 'archive=@./bundle.zip' \
   -o quarterly-review.pdf
+```
+
+## Self-contained HTML
+
+Use `"type": "html"` for a complete UTF-8 document. You can submit it on its own or alongside other documents. Chromium prints it directly, so the file controls its own layout. Text such as `{{customerName}}`, `__STYLES__`, and Markdown syntax prints literally even when the manifest supplies variables, delimiters, or a theme.
+
+Include CSS in the document and embed images and custom fonts with `data:` URLs. HTML uploads render with JavaScript disabled. Chromium blocks network requests and access to local files, including sibling assets in a ZIP. The PDF can omit assets that rely on those paths.
+
+Chromium prints backgrounds, applies `@media print` rules and page breaks, and uses A4 unless the stylesheet sets an `@page` size.
+
+Open the [sample invoice](tests/fixtures/html/invoice.html) in a browser to see an itemised invoice and a work log with an illustrated header and an hours chart. The example embeds its artwork and prints on two A5 pages. With the service running, try it from the repository root.
+
+```bash
+curl --fail-with-body http://localhost:3000/render \
+  -F 'manifest={"documents":[{"field":"invoice","type":"html"}]}' \
+  -F 'invoice=@tests/fixtures/html/invoice.html;type=text/html' \
+  -o invoice.pdf
 ```
 
 ## Templating rules
@@ -276,7 +305,7 @@ To run outside Docker, the host machine needs:
 The service uses:
 
 - LibreOffice for DOCX -> PDF conversion
-- Playwright Core + Chromium for Markdown -> PDF rendering
+- Playwright Core + Chromium for Markdown and HTML -> PDF rendering
 - `pdf-lib` for PDF merging
 
 ### Start the service
@@ -385,8 +414,8 @@ Optional environment variables:
 | `MARKDOWN_DELIMITER_START` | unset (uses `{{`) | Opening Markdown delimiter; set together with `MARKDOWN_DELIMITER_END`. |
 | `MARKDOWN_DELIMITER_END` | unset (uses `}}`) | Closing Markdown delimiter; set together with `MARKDOWN_DELIMITER_START`. |
 | `FORMDATA_TIMEOUT_MS` | `30000` | Budget for reading and parsing the multipart body; `0` disables it. |
-| `MARKDOWN_TIMEOUT_MS` | `30000` | Budget for page creation, HTML loading, and PDF generation after acquiring the browser; `0` disables it. Browser launch/connect each use this timeout, or 30 seconds when disabled. |
-| `MARKDOWN_WAIT_UNTIL` | `domcontentloaded` | Playwright wait condition: `load`, `domcontentloaded`, or `networkidle`. |
+| `MARKDOWN_TIMEOUT_MS` | `30000` | Per-document budget for Markdown and HTML after acquiring Chromium. Use `0` to disable it. Browser launch and connection each use this timeout, or 30 seconds when disabled. |
+| `MARKDOWN_WAIT_UNTIL` | `domcontentloaded` | Markdown accepts `load`, `domcontentloaded`, or `networkidle`. Standalone HTML waits for `load` so embedded assets can finish loading. |
 | `MARKDOWN_IDLE_MS` | `0` | Close Chromium after this idle period, measured from the last completed render. `0` keeps it until shutdown. |
 | `MARKDOWN_CLOSE_TIMEOUT_MS` | `5000` | Timeout for closing Chromium cleanly. |
 | `MARKDOWN_DEBUG` | unset | Set to `1` to log Markdown rendering phases. |
@@ -415,7 +444,7 @@ Common request failures include:
 - LibreOffice conversion failures
 - missing files inside zip archives
 - invalid zip paths
-- Markdown rendering or Chromium failures
+- Markdown, HTML, or Chromium rendering failures
 
 Client input, invalid archives, missing files, and DOCX template errors return `400` with a text message. Infrastructure failures (including Chromium/LibreOffice failures and missing theme assets), unexpected defects, and cleanup failures return `500` with a generic JSON message. Typed operation timeouts return `504` with a JSON message naming the stage. Interruption uses an empty `499` response if the connection is still writable; disconnected clients usually receive no response.
 
@@ -439,7 +468,7 @@ src/
 │   ├── document-renderer.ts     # Shared rendering pipeline
 │   ├── docx-renderer.ts         # DOCX conversion with LibreOffice
 │   ├── markdown-renderer.ts     # Markdown rendering
-│   ├── browser.ts              # Scoped Chromium lifecycle
+│   ├── browser.ts              # Chromium lifecycle and standalone HTML rendering
 │   ├── pdf-merger.ts
 │   ├── job-workspace.ts
 │   ├── zip-reader.ts

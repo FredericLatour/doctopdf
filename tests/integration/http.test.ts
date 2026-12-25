@@ -91,6 +91,47 @@ describe('http service', () => {
       )
     })
 
+    test(`${endpoint} sends the original UTF-8 HTML directly to the browser`, async () => {
+      const html =
+        '<!doctype html><p>Résumé {{title}} __STYLES__ **literal**</p>'
+      let printed: unknown
+      const { app } = makeTestApp({
+        browser: {
+          render: (input) =>
+            Effect.promise(() => {
+              printed = input
+              return createPdfBytes(['HTML page'])
+            }),
+        },
+      })
+      const response = await app.request(endpoint, {
+        method: 'POST',
+        body: htmlForm(endpoint, html),
+      })
+
+      expect(response.status).toBe(200)
+      expect(response.headers.get('content-type')).toBe('application/pdf')
+      expect(printed).toEqual({ format: 'html', html })
+      expect(
+        await parsePdfPageCount(new Uint8Array(await response.arrayBuffer())),
+      ).toBe(1)
+    })
+
+    test(`${endpoint} identifies a missing HTML document`, async () => {
+      const { app } = makeTestApp()
+      const response = await app.request(endpoint, {
+        method: 'POST',
+        body: htmlForm(endpoint),
+      })
+
+      expect(response.status).toBe(400)
+      expect(await response.text()).toBe(
+        endpoint === '/render'
+          ? 'Missing HTML file for field "invoice"'
+          : 'Missing file "reports/invoice.html" in zip archive',
+      )
+    })
+
     test.each([
       { start: '[[' },
       { end: ']]' },
@@ -498,6 +539,32 @@ describe('HTTP failure boundary', () => {
     }
   })
 })
+
+function htmlForm(endpoint: string, html?: string) {
+  const form = new FormData()
+  const path = 'reports/invoice.html'
+  const reference =
+    endpoint === '/render' ? { field: 'invoice' } : { file: path }
+  form.set(
+    'manifest',
+    JSON.stringify({
+      variables: { title: 'Templated title' },
+      theme: 'color',
+      documents: [{ ...reference, type: 'html' }],
+    }),
+  )
+  if (endpoint === '/render-zip') {
+    const zip = new PizZip()
+    if (html !== undefined) zip.file(path, html)
+    form.set(
+      'archive',
+      new File([zip.generate({ type: 'arraybuffer' })], 'bundle.zip'),
+    )
+  } else if (html !== undefined) {
+    form.set('invoice', new File([html], 'invoice.html', { type: 'text/html' }))
+  }
+  return form
+}
 
 function markdownForm() {
   const form = new FormData()

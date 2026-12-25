@@ -4,7 +4,7 @@ Write clear, cohesive, maintainable code. Prefer the simplest design that fully 
 
 ## Project structure
 
-`doctopdf` is a Bun and Hono service that renders DOCX and Markdown documents, merges PDFs in manifest order, and returns the result.
+`doctopdf` is a Bun and Hono service that renders DOCX, Markdown, and self-contained HTML documents, merges PDFs in manifest order, and returns the result.
 
 - `src/main.ts`: scoped application entrypoint using `BunRuntime.runMain` and a shutdown watchdog.
 - `src/app/`: startup service-layer composition.
@@ -38,7 +38,8 @@ Write clear, cohesive, maintainable code. Prefer the simplest design that fully 
 - Preserve existing manifest shapes, document order, type aliases, and rendering defaults unless the task explicitly changes the contract.
 - Existing DOCX templates use `{name}`; Markdown uses `{{name}}`. Preserve those defaults when adding configuration.
 - When adding delimiter configuration, use **built-in defaults → environment variables, including .env → document override**. Each override supplies a complete, nonempty `start` and `end` pair, independently for each format.
-- HTML theme placeholders remain `{{...}}`, with `__STYLES__` for CSS injection. Document delimiter options must remain independent of theme expansion.
+- Markdown theme placeholders remain `{{...}}`, with `__STYLES__` for CSS injection. Document delimiter options must remain independent of theme expansion.
+- Print standalone HTML directly with JavaScript, network requests, and local file access disabled. Preserve literal placeholders and honor CSS `@page` sizes.
 
 ## Errors and resources
 

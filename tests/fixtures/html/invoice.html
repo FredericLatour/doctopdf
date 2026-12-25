@@ -1,0 +1,357 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Invoice SS-26018 | Senda Studio</title>
+    <style>
+      :root {
+        --ink: #123b36;
+        --muted: #526962;
+        --line: #d5dfda;
+        --paper: #fffefb;
+        --inset: 2.6rem;
+        --display: "Instrument Serif", Georgia, "Liberation Serif", serif;
+        font: clamp(14px, 2.54vw, 20px) Inter, Arial, "Liberation Sans", sans-serif;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+
+      * { box-sizing: border-box; }
+      body, h1, h2, p, dl, dd, ol { margin: 0; }
+      body { padding: 1.6rem 0; background: #e4e9e6; }
+
+      .page {
+        display: flex;
+        flex-direction: column;
+        width: min(100%, 37rem);
+        min-height: 52.4rem;
+        margin: auto;
+        background: var(--paper);
+        box-shadow: 0 0.4rem 1.6rem #17383216;
+        font-size: 0.8rem;
+        line-height: 1.45;
+      }
+
+      .page + .page { margin-top: 1.6rem; }
+      .body, footer { margin-inline: var(--inset); }
+      .body { padding: 1.7rem 0 1.4rem; }
+      .label, dt, th {
+        font-size: 0.61rem;
+        font-weight: 700;
+        letter-spacing: 0.12em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      /* The artwork uses CSS for the peaks and an embedded PNG for the trees. */
+      header {
+        position: relative;
+        isolation: isolate;
+        padding: 1.75rem var(--inset);
+        background: #f6f0e1;
+        overflow: hidden;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 0.46rem;
+        font-size: 0.98rem;
+        font-weight: 700;
+        letter-spacing: -0.04em;
+      }
+
+      .brand::before {
+        content: "";
+        width: 1.65rem;
+        height: 1.1rem;
+        background: var(--ink);
+        clip-path: polygon(0 100%, 39% 0, 52% 33%, 35% 77%, 45% 77%, 73% 6%, 100% 100%);
+      }
+
+      h1 {
+        margin: 1.4rem 0 0.42rem -0.13rem;
+        font: 400 3.62rem/1 var(--display);
+        letter-spacing: -0.055em;
+      }
+
+      .reference { font-size: 0.75rem; letter-spacing: 0.09em; }
+      .landscape { position: absolute; inset: 0 0 0 32%; z-index: -1; }
+      .landscape::before, .landscape::after, .peaks, .peaks::before, .ridge {
+        content: "";
+        position: absolute;
+        inset: 0;
+      }
+
+      .landscape::before {
+        inset: 19% auto auto 48%;
+        width: 21%;
+        aspect-ratio: 1;
+        border-radius: 50%;
+        background: #f39a57;
+      }
+
+      .peaks {
+        background: #a2c8b9;
+        clip-path: polygon(0 100%, 18% 77%, 22% 76%, 36% 51%, 40% 55%,
+          47% 43%, 57% 61%, 71% 36%, 76% 32%, 81% 23%, 91% 41%,
+          96% 36%, 100% 42%, 100% 100%);
+      }
+
+      .peaks::before {
+        background: #659d8c;
+        clip-path: polygon(15% 100%, 37% 63%, 33% 68%, 36% 51%, 40% 55%,
+          47% 43%, 44% 59%, 51% 53%, 57% 61%, 71% 36%, 76% 32%,
+          81% 23%, 77% 44%, 80% 42%, 68% 71%, 91% 41%, 100% 47%, 100% 100%);
+      }
+
+      .ridge {
+        background: #347768;
+        clip-path: polygon(9% 100%, 29% 84%, 34% 83%, 47% 71%,
+          53% 74%, 60% 68%, 65% 69%, 75% 56%, 81% 55%, 95% 39%,
+          100% 37%, 100% 100%);
+      }
+
+      .landscape::after {
+        top: 32%;
+        background: url("data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAoAAAADIAQMAAABCl8JIAAAABlBMVEUAAAAOOTX3zt1cAAAAAnRSTlMA/1uRIrUAAAPpSURBVHja7dq/bhs3HAdwsgR0SyuOVRGnHLtqi9IG4YN0MdAHqNCh0KDmrkuy2X2COI/QsZspeMiYNZvPNRAVSADRyCAaou5bkXdOMgRIW30NqLA5aPzg94931N0JQV0DIW4auHcL7h44vQV3D2xuHng7NtusIbspuw+O04/EjQMVqh0HJRGcsMHAnsP/Ccicw8Aem7jzYE65gLs5oIzXAQ7poOaBqrkOcGxQ08CU8vgOnrHAIkdI3CktSOxyBicFr4YZDJoI4lpAA0+dQyYoE+iZg50jtOyUmWBuSskDiw4MLFAjXRNLTHhgJWQ0+I0N/s4GaU0xqITigk6oQAZltEywzmNDHOz9DQjm1ktNATNCJwoQt14Lgg/GnQYVAPD2shcKp1jxBjuBhteUtOkKWCYYuGNTdmDkgV4eksBeV0M2GNURE/wGb2hgv5tDPviEC9YZBAu08OoFGSxOSaBuUw400LQ7JXJBIBbHABoe2KRrA2VstPicC5orcE5LOYN4DhJo08s3AC+YoKKC1Z5QBpcLJpjuKRkEBXzABUuXwUgEH3JBW2WwwYIJAg2YEUogglfDr9uj4Q6DD7kg3KMrcMUB6zKf5HgRJvCIWcOqrIqSCsLvUUEHP2CA6l0NNyDI4IgN3qeCHuE7BlhcgQHBEkHJBlX5kgt+hr8QSmrKNSITVDgjgbrqwIudB1cIU5QUsNeBcRoZYPtHtEjg+8HZPkKNdXrWwAH1r1UH/sEAXQYLvAXwLWigSmBjtwPzpysmge0jtHVTckGABJqZ++DQsAWYv+OwtTAnJHDSgfrECc0AR/kGXw9TykTw2dDMamEY4IO2KUNzQgKnLTg25zUn5WnblAwaWg0TOGembP3YLJkpw3tNB9/W4kcWKBFyDcEAHwmxLxEmduk5IKoMBhbY24C1asF9Jhgtwv6CAf7iEhijXQVKhH204Mosfb0lOHwH/oC4skv/JxFc4xj+nATKep7BgC3BcXq210ct/TwfQVYMsKdbsFlRwL7oa9Rf+Dk+uv4TaPCKCaoE3r1YAjjeDpRVB55ibi6X20eYwMkGPGCCQWh1CCzvXoAAug/ASxY46CdwbkigCwOT3j3NLQX0chZbEHZNAGcv5SyOTH5vUoIBBulCB4IAurMW/BIUUAl3Hr6aRWstBewpmcATfGr90wY/LjL4igx+DxI4VAeFnJ034IIL0MDRnYNCnoEI6qeFfM0EzVP9BFTwUD9ng+CCpyUbBBMcTg2YoKOD46llgr0NeMwEtfsJIIID7X5mgyUVHOkZyOCCCCoxGBnsMnhPjCZHRLB3T4xKMEEr7jNB1bdiDS4o/6WHvwGSaGAGl1NtlgAAAABJRU5ErkJggg==") right bottom / 100% 100% no-repeat;
+      }
+
+      /* Invoice */
+      .parties {
+        display: grid;
+        grid-template-columns: 1fr 1fr auto;
+        gap: 1rem;
+        margin-bottom: 1.8rem;
+        font-size: 0.74rem;
+        line-height: 1.55;
+      }
+
+      .parties strong { display: block; margin-top: 0.38rem; font-size: 0.86rem; }
+      .dates { text-align: right; }
+      .dates dd { font-weight: 600; }
+      .dates dd + dt { margin-top: 0.45rem; }
+      h2, caption {
+        font: 400 1.57rem/1.15 var(--display);
+        letter-spacing: -0.025em;
+        text-align: left;
+      }
+
+      table { width: 100%; border-collapse: collapse; }
+      caption { margin-bottom: 0.52rem; }
+      th, td { padding: 0.63rem 0; text-align: right; white-space: nowrap; }
+      th { border-bottom: 1px solid var(--ink); }
+      th:first-child, td:first-child { text-align: left; white-space: normal; }
+      tbody td { border-bottom: 1px solid var(--line); }
+      tbody td:last-child { font-weight: 600; }
+      tfoot th, tfoot td {
+        border: 0;
+        font-size: 0.76rem;
+        padding: 0.16rem 0;
+        font-weight: 400;
+        letter-spacing: normal;
+        text-transform: none;
+        color: var(--muted);
+      }
+
+      tfoot th:first-child { text-align: right; }
+      tfoot tr:first-child > * { padding-top: 0.95rem; }
+      .balance {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin: 1rem 0;
+        padding: 0.83rem 1.15rem;
+        color: white;
+        background: var(--ink);
+      }
+
+      .balance strong { font-size: 1.75rem; letter-spacing: -0.035em; }
+      .note { color: var(--muted); font-size: 0.75rem; }
+      .note strong { color: var(--ink); }
+
+      /* Work log. The four columns represent billable hours by phase. */
+      .period { display: flex; align-items: baseline; justify-content: space-between; }
+      .hours { display: grid; grid-template-columns: 8fr 16fr 10fr 2fr; gap: 2px; margin: 1.1rem 0 0.6rem; }
+      .hours span { background: var(--phase); height: 0.8rem; }
+      .research { --phase: #da7b40; }
+      .maps { --phase: #18564c; }
+      .design { --phase: #559989; }
+      .print { --phase: #d0af5b; }
+      ol { padding: 0; list-style: none; }
+      li {
+        position: relative;
+        padding: 0.8rem 3.4rem 0.8rem 1.15rem;
+        border-bottom: 1px solid var(--line);
+      }
+
+      li::before {
+        content: "";
+        position: absolute;
+        top: 1.15rem;
+        left: 0;
+        width: 0.56rem;
+        height: 0.56rem;
+        background: var(--phase);
+      }
+
+      .body li strong { font-size: 0.92rem; }
+      li time { margin-left: 0.6rem; color: var(--muted); font-size: 0.7rem; }
+      li b { position: absolute; right: 0; top: 0.86rem; }
+      li p { margin-top: 0.32rem; color: var(--muted); }
+      .delivery { margin-top: 1.15rem; padding: 1rem; background: #eaf1e9; }
+      .delivery p { margin-top: 0.36rem; }
+      footer {
+        display: flex;
+        justify-content: space-between;
+        margin-top: auto;
+        padding: 0.95rem 0 1.5rem;
+        border-top: 1px solid var(--line);
+        font-size: 0.7rem;
+        color: var(--muted);
+      }
+
+      @media screen and (max-width: 520px) {
+        :root { --inset: 1.4rem; }
+        .page { font-size: 0.9rem; }
+        .parties { grid-template-columns: 1fr 1fr; font-size: 0.83rem; }
+        .dates { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 0.5rem; }
+        .dates dd + dt { margin: 0 0 0 auto; }
+        .landscape { left: 42%; }
+        h1 { font-size: 2.8rem; }
+        th, td { font-size: 0.86rem; padding-right: 0.36rem; }
+        th { font-size: 0.65rem; }
+        th:last-child, td:last-child { padding-right: 0; }
+        li time { display: block; margin: 0.2rem 0; }
+      }
+
+      @page { size: A5; margin: 0; }
+      @media print {
+        :root { font-size: 4mm; print-color-adjust: exact; }
+        body { padding: 0; background: var(--paper); }
+        .page { width: 100%; box-shadow: none; }
+        .page + .page { margin-top: 0; break-before: page; }
+      }
+    </style>
+  </head>
+  <body>
+    <article class="page">
+      <header>
+        <div class="brand">Senda Studio</div>
+        <h1>Invoice</h1>
+        <div class="reference">SS-26018</div>
+        <div class="landscape" aria-hidden="true">
+          <span class="peaks"></span>
+          <span class="ridge"></span>
+        </div>
+      </header>
+
+      <div class="body">
+        <div class="parties">
+          <div>
+            <div class="label">From</div>
+            <strong>Senda Studio</strong>
+            18 Carrer de la Vall<br />
+            AD500 Andorra la Vella
+          </div>
+          <div>
+            <div class="label">Bill to</div>
+            <strong>Casa Llum</strong>
+            6 Camí del Bosc<br />
+            AD100 Canillo
+          </div>
+          <dl class="dates">
+            <dt>Issued</dt>
+            <dd>3 June 2026</dd>
+            <dt>Due</dt>
+            <dd>17 June 2026</dd>
+          </dl>
+        </div>
+
+        <table>
+          <caption>Summer trail guide</caption>
+          <thead>
+            <tr><th>Service</th><th>Hours</th><th>Rate</th><th>Amount</th></tr>
+          </thead>
+          <tbody>
+            <tr><td>Trail research</td><td>8</td><td>€75.00</td><td>€600.00</td></tr>
+            <tr><td>Map illustration</td><td>16</td><td>€90.00</td><td>€1,440.00</td></tr>
+            <tr><td>Guide design</td><td>10</td><td>€85.00</td><td>€850.00</td></tr>
+            <tr><td>Print preparation</td><td>2</td><td>€75.00</td><td>€150.00</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><th scope="row" colspan="3">Subtotal</th><td>€3,040.00</td></tr>
+            <tr><th scope="row" colspan="3">Deposit paid on 12 May</th><td>-€1,000.00</td></tr>
+          </tfoot>
+        </table>
+
+        <div class="balance">
+          <span>Balance due</span>
+          <strong>€2,040.00</strong>
+        </div>
+        <p class="note">
+          <strong>Payment by bank transfer</strong><br />
+          Please use SS-26018 as the payment reference.
+        </p>
+      </div>
+      <footer><span>hello@senda.example</span><span>1 / 2</span></footer>
+    </article>
+
+    <article class="page">
+      <header>
+        <div class="brand">Senda Studio</div>
+        <h1>Work log</h1>
+        <div class="reference">SS-26018</div>
+        <div class="landscape" aria-hidden="true">
+          <span class="peaks"></span>
+          <span class="ridge"></span>
+        </div>
+      </header>
+
+      <div class="body">
+        <div class="period">
+          <h2>May 2026</h2>
+          <strong>36 hours</strong>
+        </div>
+        <div class="hours" aria-hidden="true">
+          <span class="research"></span>
+          <span class="maps"></span>
+          <span class="design"></span>
+          <span class="print"></span>
+        </div>
+        <ol>
+          <li class="research">
+            <strong>Trail research</strong>
+            <time datetime="2026-05-12">12 May</time>
+            <b>8 h</b>
+            <p>Walked three routes from Casa Llum and recorded trail junctions, water stops and viewpoints.</p>
+          </li>
+          <li class="maps">
+            <strong>Map illustration</strong>
+            <time datetime="2026-05-14">14 and 15 May</time>
+            <b>16 h</b>
+            <p>Drew the valley map and added a legend, distance markers and an elevation profile for each route.</p>
+          </li>
+          <li class="design">
+            <strong>Guide design</strong>
+            <time datetime="2026-05-21">21 and 22 May</time>
+            <b>10 h</b>
+            <p>Designed a folding guide for the front desk and a mobile map for each of the three walks.</p>
+          </li>
+          <li class="print">
+            <strong>Print preparation</strong>
+            <time datetime="2026-05-29">29 May</time>
+            <b>2 h</b>
+            <p>Checked the fold lines on a paper proof, adjusted the colours and sent the files to the printer.</p>
+          </li>
+        </ol>
+        <div class="delivery">
+          <strong>Delivered on 29 May 2026</strong>
+          <p>Casa Llum received a print-ready A3 guide and three mobile route maps for the summer season.</p>
+        </div>
+      </div>
+      <footer><span>hello@senda.example</span><span>2 / 2</span></footer>
+    </article>
+  </body>
+</html>

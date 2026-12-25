@@ -2,6 +2,7 @@ import { afterEach } from 'bun:test'
 import { basename, join, parse } from 'node:path'
 import { Effect, Layer, ManagedRuntime } from 'effect'
 import { createApp } from '../src/http/app'
+import { Browser } from '../src/services/browser'
 import { RenderConfig, type RenderSettings } from '../src/services/config'
 import { DocumentRenderer } from '../src/services/document-renderer'
 import { type DocxInput, DocxRenderer } from '../src/services/docx-renderer'
@@ -28,6 +29,7 @@ export function makeTestApp(
     config?: RenderSettings
     docx?: DocxRenderer['Service']
     markdown?: MarkdownRenderer['Service']
+    browser?: Browser['Service']
     workspace?: JobWorkspace['Service']
   } = {},
 ) {
@@ -44,11 +46,15 @@ export function makeTestApp(
     render: (input: MarkdownInput) =>
       Effect.promise(() => createPdfBytes([`MD:${input.text.trim()}`])),
   }
+  const browser = options.browser ?? {
+    render: () => Effect.promise(() => createPdfBytes(['HTML page'])),
+  }
   const layer = DocumentRenderer.layer.pipe(
     Layer.provide(
       Layer.mergeAll(
         Layer.succeed(DocxRenderer, docx),
         Layer.succeed(MarkdownRenderer, markdown),
+        Layer.succeed(Browser, browser),
         PdfMerger.layer,
         ZipReader.layer,
       ),

@@ -59,7 +59,7 @@ export class MarkdownRenderer extends Context.Service<
               catch: (cause) =>
                 new ConversionError({ stage: 'markdown.html', cause }),
             })
-            return yield* browser.render(html)
+            return yield* browser.render({ format: 'markdown', html })
           }).pipe(Effect.withSpan('markdown.render')),
       }
     }),

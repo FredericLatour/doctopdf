@@ -41,7 +41,12 @@ function session(
     },
   }
 }
-const render = Browser.use((browser) => browser.render('html'))
+const render = Browser.use((browser) =>
+  browser.render({ format: 'markdown', html: '<p>Markdown</p>' }),
+)
+const renderHtml = Browser.use((browser) =>
+  browser.render({ format: 'html', html: '<p>HTML</p>' }),
+)
 
 describe('browser lifetime', () => {
   test('failed lazy launch can recover on the next request', async () => {
@@ -70,11 +75,31 @@ describe('browser lifetime', () => {
       launches++
       return current
     })
-    await Promise.all([runtime.runPromise(render), runtime.runPromise(render)])
+    await Promise.all([
+      runtime.runPromise(render),
+      runtime.runPromise(renderHtml),
+    ])
     expect(launches).toBe(1)
     expect(peak).toBe(1)
     await runtime.dispose()
     expect(current.isConnected()).toBe(false)
+  })
+
+  test('HTML uses the browser deadline and waits for cancellation', async () => {
+    let cancelled = false
+    const current = session(async (_input, signal) => {
+      await new Promise<void>((resolve) =>
+        signal.addEventListener('abort', () => resolve(), { once: true }),
+      )
+      cancelled = true
+      throw new Error('aborted')
+    })
+    const runtime = browserRuntime(async () => current, {
+      MARKDOWN_TIMEOUT_MS: '20',
+    })
+    const failure = await runtime.runPromise(Effect.flip(renderHtml))
+    expect(failure).toMatchObject({ _tag: 'RenderTimeout', stage: 'html' })
+    expect(cancelled).toBe(true)
   })
 
   test('idle shutdown waits until the active render releases the browser', async () => {
