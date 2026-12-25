@@ -3,8 +3,8 @@ import MarkdownIt from 'markdown-it'
 import type { Delimiters } from '../documents/schemas'
 import { applyTemplate, loadTheme } from '../documents/theme'
 import { ConversionError, InvalidInput, type RenderTimeout } from '../errors'
-import { Browser } from './browser'
 import { RenderConfig } from './config'
+import { HtmlRenderer } from './html-renderer'
 
 const markdown = new MarkdownIt({
   html: true,
@@ -37,7 +37,7 @@ export class MarkdownRenderer extends Context.Service<
   static layer = Layer.effect(
     MarkdownRenderer,
     Effect.gen(function* () {
-      const browser = yield* Browser
+      const htmlRenderer = yield* HtmlRenderer
       const config = yield* RenderConfig
       return {
         render: (input: MarkdownInput) =>
@@ -59,7 +59,7 @@ export class MarkdownRenderer extends Context.Service<
               catch: (cause) =>
                 new ConversionError({ stage: 'markdown.html', cause }),
             })
-            return yield* browser.render({ format: 'markdown', html })
+            return yield* htmlRenderer.render({ format: 'markdown', html })
           }).pipe(Effect.withSpan('markdown.render')),
       }
     }),

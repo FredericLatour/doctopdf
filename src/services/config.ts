@@ -19,6 +19,9 @@ const settings = Config.all({
   formDataTimeoutMs: Config.schema(nonnegative, 'FORMDATA_TIMEOUT_MS').pipe(
     Config.withDefault(30000),
   ),
+  htmlRenderer: Config.Literals(['chromium', 'fagus'], 'HTML_RENDERER').pipe(
+    Config.withDefault('chromium'),
+  ),
   markdownTimeoutMs: Config.schema(nonnegative, 'MARKDOWN_TIMEOUT_MS').pipe(
     Config.withDefault(30000),
   ),

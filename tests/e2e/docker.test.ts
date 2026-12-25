@@ -96,6 +96,78 @@ function documentForm(
   return form
 }
 
+async function verifyMixedDocuments(
+  endpoint: string,
+  targetContainer: string,
+  targetPort: number,
+) {
+  const form = documentForm(
+    endpoint,
+    [
+      {
+        name: 'cover.docx',
+        type: 'docx',
+        bytes: await fixtureBytes('simple-template.docx'),
+      },
+      {
+        name: 'invoice.html',
+        type: 'html',
+        bytes: await fixtureBytes('html/invoice.html'),
+      },
+      {
+        name: 'summary.md',
+        type: 'markdown',
+        bytes: await fixtureBytes('markdown/simple.md'),
+      },
+    ],
+    { title: 'Quarterly Review', customerName: 'Acme' },
+  )
+  const response = await fetch(`http://127.0.0.1:${targetPort}${endpoint}`, {
+    method: 'POST',
+    body: form,
+  })
+  expect(response.status).toBe(200)
+  const bytes = new Uint8Array(await response.arrayBuffer())
+  const pdf = await PDFDocument.load(bytes)
+  expect(pdf.getPageCount()).toBe(4)
+  for (const page of pdf.getPages().slice(1, 3)) {
+    // A5 in PDF points, allowing for print rounding.
+    expect(Math.abs(page.getWidth() - 420)).toBeLessThan(2)
+    expect(Math.abs(page.getHeight() - 595)).toBeLessThan(2)
+  }
+  const pdfPath = join(tempDir, 'ordered.pdf')
+  await writeFile(pdfPath, bytes)
+  const pages = (
+    await extractTextWithContainer(pdfPath, targetContainer)
+  ).split('\f')
+  expect(pages[0]).toContain('Simple fixture')
+  expect(pages[1]).toContain('Summer trail guide')
+  expect(pages[1]).toContain('€2,040.00')
+  expect(pages[2]).toContain('Work log')
+  expect(pages[2]).toContain('36 hours')
+  expect(pages[3]).toContain('Prepared for Acme')
+
+  const images = await runDocker([
+    'exec',
+    targetContainer,
+    'pdfimages',
+    '-list',
+    '/tmp/ordered.pdf',
+  ])
+  // The landscape includes an embedded PNG of the treeline on both pages.
+  const treelines = images.matchAll(/^\s*(\d+)\s+\d+\s+image\s+640\s+200\b/gm)
+  expect(Array.from(treelines, (match) => match[1])).toEqual(['2', '3'])
+}
+
+async function verifyHtmlIsolation(targetContainer: string) {
+  const script = await Bun.file(
+    join(repoRoot, 'tests/e2e/probes/html.ts'),
+  ).text()
+  expect(
+    await runDocker(['exec', targetContainer, 'bun', '--eval', script]),
+  ).toContain('verified')
+}
+
 describe('docker e2e', () => {
   beforeAll(async () => {
     tempDir = await mkdtemp('/tmp/doctopdf-e2e-')
@@ -223,74 +295,84 @@ describe('docker e2e', () => {
 
   test.each(['/render', '/render-zip'])(
     '%s preserves HTML print layout and page order between DOCX and Markdown',
-    async (endpoint) => {
-      const form = documentForm(
-        endpoint,
-        [
-          {
-            name: 'cover.docx',
-            type: 'docx',
-            bytes: await fixtureBytes('simple-template.docx'),
-          },
-          {
-            name: 'invoice.html',
-            type: 'html',
-            bytes: await fixtureBytes('html/invoice.html'),
-          },
-          {
-            name: 'summary.md',
-            type: 'markdown',
-            bytes: await fixtureBytes('markdown/simple.md'),
-          },
-        ],
-        { title: 'Quarterly Review', customerName: 'Acme' },
-      )
-      const response = await fetch(`http://127.0.0.1:${port}${endpoint}`, {
-        method: 'POST',
-        body: form,
-      })
-      expect(response.status).toBe(200)
-      const bytes = new Uint8Array(await response.arrayBuffer())
-      const pdf = await PDFDocument.load(bytes)
-      expect(pdf.getPageCount()).toBe(4)
-      for (const page of pdf.getPages().slice(1, 3)) {
-        // A5 in PDF points, allowing for Chromium's pixel rounding.
-        expect(Math.abs(page.getWidth() - 420)).toBeLessThan(2)
-        expect(Math.abs(page.getHeight() - 595)).toBeLessThan(2)
-      }
-      const pdfPath = join(tempDir, 'ordered.pdf')
-      await writeFile(pdfPath, bytes)
-      const pages = (await extractTextWithContainer(pdfPath)).split('\f')
-      expect(pages[0]).toContain('Simple fixture')
-      expect(pages[1]).toContain('Summer trail guide')
-      expect(pages[1]).toContain('€2,040.00')
-      expect(pages[2]).toContain('Work log')
-      expect(pages[2]).toContain('36 hours')
-      expect(pages[3]).toContain('Prepared for Acme')
-
-      const images = await runDocker([
-        'exec',
-        containerName,
-        'pdfimages',
-        '-list',
-        '/tmp/ordered.pdf',
-      ])
-      // The landscape includes an embedded PNG of the treeline on both pages.
-      const treelines = images.matchAll(
-        /^\s*(\d+)\s+\d+\s+image\s+640\s+200\b/gm,
-      )
-      expect(Array.from(treelines, (match) => match[1])).toEqual(['2', '3'])
-    },
+    (endpoint) => verifyMixedDocuments(endpoint, containerName, port),
     120000,
   )
 
-  test('standalone HTML uses A4 and blocks scripts, network and local files', async () => {
-    const script = await Bun.file(
-      join(repoRoot, 'tests/e2e/probes/html.ts'),
-    ).text()
-    expect(
-      await runDocker(['exec', containerName, 'bun', '--eval', script]),
-    ).toContain('verified')
+  test(
+    'standalone HTML uses A4 and blocks scripts, network and local files',
+    () => verifyHtmlIsolation(containerName),
+    30000,
+  )
+
+  describe('Fagus with Chromium unavailable', () => {
+    const name = `${containerName}-fagus`
+    let fagusPort: number
+
+    beforeAll(async () => {
+      fagusPort = await getFreePort()
+      await runDocker([
+        'run',
+        '--detach',
+        '--rm',
+        '--name',
+        name,
+        '-p',
+        `${fagusPort}:3000`,
+        '-e',
+        'HTML_RENDERER=fagus',
+        '-e',
+        'CHROMIUM_PATH=/does-not-exist',
+        '-e',
+        'MARKDOWN_TIMEOUT_MS=2000',
+        '-e',
+        'MARKDOWN_IDLE_MS=1000',
+        imageTag,
+      ])
+      await waitForHttp(`http://127.0.0.1:${fagusPort}/healthz`, 60000)
+    }, 90000)
+
+    afterAll(async () => {
+      await runDocker(['rm', '-f', name])
+    })
+
+    test.each(['/render', '/render-zip'])(
+      '%s preserves mixed document layout and order',
+      (endpoint) => verifyMixedDocuments(endpoint, name, fagusPort),
+      120000,
+    )
+
+    test(
+      'standalone HTML is isolated and defaults to A4',
+      () => verifyHtmlIsolation(name),
+      30000,
+    )
+
+    test('a stalled worker times out, recovers and closes on idle', async () => {
+      const script = await Bun.file(
+        join(repoRoot, 'tests/e2e/probes/fagus.ts'),
+      ).text()
+      expect(
+        await runDocker(['exec', name, 'bun', '--eval', script]),
+      ).toContain('verified')
+    }, 30000)
+  })
+
+  test('an unknown HTML renderer stops the service at startup', async () => {
+    await expect(
+      runDocker([
+        'run',
+        '--rm',
+        '-e',
+        'HTML_RENDERER=unknown',
+        imageTag,
+        'timeout',
+        '10s',
+        'bun',
+        'run',
+        'src/main.ts',
+      ]),
+    ).rejects.toThrow(/Application failed[\s\S]*HTML_RENDERER/)
   }, 30000)
 
   test('render-zip returns 400 when a manifest file is missing from the archive', async () => {

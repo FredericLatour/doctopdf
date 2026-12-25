@@ -1,8 +1,8 @@
 import { strict as assert } from 'node:assert'
 import { readdir, readlink } from 'node:fs/promises'
 import { ConfigProvider, Exit, Layer, ManagedRuntime } from 'effect'
-import { Browser } from '../../../src/services/browser'
 import { RenderConfig } from '../../../src/services/config'
+import { HtmlRenderer } from '../../../src/services/html-renderer'
 
 async function chromiumProcesses() {
   const processes: string[] = []
@@ -23,13 +23,13 @@ const provider = ConfigProvider.fromEnv({
   },
 })
 const runtime = ManagedRuntime.make(
-  Browser.layer.pipe(
+  HtmlRenderer.layer.pipe(
     Layer.provide(RenderConfig.layer),
     Layer.provide(ConfigProvider.layer(provider)),
   ),
 )
 const render = (html: string) =>
-  Browser.use((browser) => browser.render({ format: 'markdown', html }))
+  HtmlRenderer.use((renderer) => renderer.render({ format: 'markdown', html }))
 try {
   assert((await runtime.runPromise(render('<h1>Warm up</h1>'))).length > 100)
   const abort = new AbortController()

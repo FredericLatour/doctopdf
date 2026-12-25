@@ -2,35 +2,35 @@ import { afterEach, describe, expect, spyOn, test } from 'bun:test'
 import * as fs from 'node:fs/promises'
 import { Effect, Exit, Layer, ManagedRuntime } from 'effect'
 import { ConversionError, deadline } from '../../src/errors'
-import {
-  Browser,
-  type BrowserSession,
-  makeBrowserLayer,
-} from '../../src/services/browser'
 import { cancellable } from '../../src/services/cancellation'
 import { RenderConfig } from '../../src/services/config'
 import { runConversion } from '../../src/services/docx-renderer'
+import {
+  HtmlRenderer,
+  type HtmlSession,
+  makeHtmlRendererLayer,
+} from '../../src/services/html-renderer'
 import { JobWorkspace } from '../../src/services/job-workspace'
 import { testConfig } from '../config'
 
-const browsers: ManagedRuntime.ManagedRuntime<Browser, never>[] = []
+const renderers: ManagedRuntime.ManagedRuntime<HtmlRenderer, never>[] = []
 afterEach(async () => {
-  await Promise.all(browsers.splice(0).map((r) => r.dispose()))
+  await Promise.all(renderers.splice(0).map((r) => r.dispose()))
 })
-function browserRuntime(
-  launch: () => Promise<BrowserSession>,
+function rendererRuntime(
+  launch: () => Promise<HtmlSession>,
   environment: Record<string, string> = {},
 ) {
   const runtime = ManagedRuntime.make(
-    makeBrowserLayer(launch).pipe(
+    makeHtmlRendererLayer({ chromium: launch, fagus: launch }).pipe(
       Layer.provide(Layer.succeed(RenderConfig, testConfig(environment))),
     ),
   )
-  browsers.push(runtime)
+  renderers.push(runtime)
   return runtime
 }
 function session(
-  render: BrowserSession['render'] = async () => new Uint8Array([1]),
+  render: HtmlSession['render'] = async () => new Uint8Array([1]),
 ) {
   let closed = false
   return {
@@ -41,25 +41,51 @@ function session(
     },
   }
 }
-const render = Browser.use((browser) =>
-  browser.render({ format: 'markdown', html: '<p>Markdown</p>' }),
+const render = HtmlRenderer.use((renderer) =>
+  renderer.render({ format: 'markdown', html: '<p>Markdown</p>' }),
 )
-const renderHtml = Browser.use((browser) =>
-  browser.render({ format: 'html', html: '<p>HTML</p>' }),
+const renderHtml = HtmlRenderer.use((renderer) =>
+  renderer.render({ format: 'html', html: '<p>HTML</p>' }),
 )
 
-describe('browser lifetime', () => {
-  test('failed lazy launch can recover on the next request', async () => {
-    let attempts = 0
-    const runtime = browserRuntime(async () => {
-      if (++attempts === 1) throw new Error('launch failed')
-      return session()
-    })
-    expect(attempts).toBe(0)
-    expect(Exit.isFailure(await runtime.runPromiseExit(render))).toBe(true)
-    expect(await runtime.runPromise(render)).toEqual(new Uint8Array([1]))
-    expect(attempts).toBe(2)
-  })
+describe('HTML renderer lifetime', () => {
+  test.each(['chromium', 'fagus'] as const)(
+    '%s alone handles both formats, even after a failure',
+    async (engine) => {
+      const launches: string[] = []
+      const start = async (name: string) => {
+        launches.push(name)
+        if (launches.length === 1) throw new Error('unavailable')
+        return session(async ({ format }) =>
+          new TextEncoder().encode(`${name}:${format}`),
+        )
+      }
+      const runtime = ManagedRuntime.make(
+        makeHtmlRendererLayer({
+          chromium: () => start('chromium'),
+          fagus: () => start('fagus'),
+        }).pipe(
+          Layer.provide(
+            Layer.succeed(RenderConfig, testConfig({ HTML_RENDERER: engine })),
+          ),
+        ),
+      )
+      renderers.push(runtime)
+      await runtime.runPromise(HtmlRenderer)
+      expect(launches).toEqual([])
+      const failure = await runtime.runPromise(Effect.flip(render))
+      expect(failure._tag).toBe('ConversionError')
+      expect(launches).toEqual([engine])
+      const decoder = new TextDecoder()
+      expect(decoder.decode(await runtime.runPromise(renderHtml))).toBe(
+        `${engine}:html`,
+      )
+      expect(decoder.decode(await runtime.runPromise(render))).toBe(
+        `${engine}:markdown`,
+      )
+      expect(launches).toEqual([engine, engine])
+    },
+  )
 
   test('concurrent requests share one launch and serialize usage', async () => {
     let launches = 0
@@ -71,7 +97,7 @@ describe('browser lifetime', () => {
       active--
       return new Uint8Array([1])
     })
-    const runtime = browserRuntime(async () => {
+    const runtime = rendererRuntime(async () => {
       launches++
       return current
     })
@@ -85,7 +111,7 @@ describe('browser lifetime', () => {
     expect(current.isConnected()).toBe(false)
   })
 
-  test('HTML uses the browser deadline and waits for cancellation', async () => {
+  test('HTML uses the renderer deadline and waits for cancellation', async () => {
     let cancelled = false
     const current = session(async (_input, signal) => {
       await new Promise<void>((resolve) =>
@@ -94,7 +120,7 @@ describe('browser lifetime', () => {
       cancelled = true
       throw new Error('aborted')
     })
-    const runtime = browserRuntime(async () => current, {
+    const runtime = rendererRuntime(async () => current, {
       MARKDOWN_TIMEOUT_MS: '20',
     })
     const failure = await runtime.runPromise(Effect.flip(renderHtml))
@@ -102,7 +128,7 @@ describe('browser lifetime', () => {
     expect(cancelled).toBe(true)
   })
 
-  test('idle shutdown waits until the active render releases the browser', async () => {
+  test('idle shutdown waits until the active render releases the renderer', async () => {
     const started = Promise.withResolvers<void>()
     const release = Promise.withResolvers<void>()
     const current = session(async () => {
@@ -110,7 +136,7 @@ describe('browser lifetime', () => {
       await release.promise
       return new Uint8Array()
     })
-    const runtime = browserRuntime(async () => current, {
+    const runtime = rendererRuntime(async () => current, {
       MARKDOWN_IDLE_MS: '10',
     })
     const task = runtime.runPromise(render)
@@ -136,7 +162,7 @@ describe('browser lifetime', () => {
       released = true
       throw new Error('aborted')
     })
-    const runtime = browserRuntime(async () => current)
+    const runtime = rendererRuntime(async () => current)
     const abort = new AbortController()
     let completed = false
     const task = runtime
@@ -154,10 +180,10 @@ describe('browser lifetime', () => {
     expect(released).toBe(true)
   })
 
-  test('runtime disposal cancels a running render before closing the shared browser', async () => {
+  test('runtime disposal cancels a running render before closing the shared renderer', async () => {
     const started = Promise.withResolvers<void>()
     const events: string[] = []
-    const runtime = browserRuntime(async () => ({
+    const runtime = rendererRuntime(async () => ({
       isConnected: () => true,
       render: async (_html, signal) => {
         started.resolve()
@@ -168,14 +194,14 @@ describe('browser lifetime', () => {
         return new Uint8Array()
       },
       close: async () => {
-        events.push('browser closed')
+        events.push('renderer closed')
       },
     }))
     const task = runtime.runPromiseExit(render)
     await started.promise
     await runtime.dispose()
     await task
-    expect(events).toEqual(['render stopped', 'browser closed'])
+    expect(events).toEqual(['render stopped', 'renderer closed'])
   })
 })
 
@@ -283,11 +309,11 @@ describe('subprocess lifetime', () => {
   })
 })
 
-test('late browser acquisition remains owned when disposal interrupts launch', async () => {
+test('late renderer acquisition remains owned when disposal interrupts launch', async () => {
   const started = Promise.withResolvers<void>()
-  const acquired = Promise.withResolvers<BrowserSession>()
+  const acquired = Promise.withResolvers<HtmlSession>()
   const current = session()
-  const runtime = browserRuntime(async () => {
+  const runtime = rendererRuntime(async () => {
     started.resolve()
     return acquired.promise
   })

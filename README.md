@@ -2,18 +2,17 @@
 
 **Turn DOCX, Markdown, and self-contained HTML documents into a single PDF with one HTTP request.**
 
-*A Bun + Hono service using Effect, LibreOffice for DOCX, Chromium for Markdown and HTML, and pdf-lib for merging pages.*
+*A Bun + Hono service using Effect, LibreOffice for DOCX, Chromium or Fagus for Markdown and HTML, and pdf-lib for merging pages.*
 
 ![doctopdf architecture diagram](docs/architecture/doctopdf-architecture.svg)
 
-The interactive version of this diagram lives at
-[`docs/architecture/doctopdf-architecture.html`](docs/architecture/doctopdf-architecture.html),
-and `docs/architecture/doctopdf-architecture.json` is its editable source.
+The [interactive diagram](docs/architecture/doctopdf-architecture.html) and its [editable source](docs/architecture/doctopdf-architecture.json) show the original Chromium pipeline.
+The current service also accepts standalone HTML and supports [switching to Fagus](#choosing-an-html-renderer).
 
 You can mix three input types in a single request.
 
 - DOCX templates rendered with `docxtemplater`
-- Markdown files rendered to themed HTML, then printed to PDF with Chromium
+- Markdown files expanded into themed HTML and printed with the [selected renderer](#choosing-an-html-renderer)
 - [Self-contained HTML](#self-contained-html) files printed with their own layout and styles
 
 The service accepts either individual multipart file uploads or a single zip archive, converts each document to PDF, merges the PDFs in manifest order, and streams the final file back in the response.
@@ -22,8 +21,8 @@ The service accepts either individual multipart file uploads or a single zip arc
 
 1. The client sends a multipart request containing a JSON manifest plus document files.
 2. LibreOffice converts each DOCX file after template expansion.
-3. Chromium prints Markdown after variable expansion and theme application.
-4. Chromium prints standalone HTML using the document's own print CSS.
+3. The selected renderer prints Markdown after variable expansion and theme application.
+4. The same renderer prints standalone HTML using the document's own print CSS.
 5. `pdf-lib` merges all pages in manifest order.
 6. The merged PDF is returned as `application/pdf`.
 
@@ -169,11 +168,11 @@ curl -X POST http://localhost:3000/render-zip \
 
 ## Self-contained HTML
 
-Use `"type": "html"` for a complete UTF-8 document. You can submit it on its own or alongside other documents. Chromium prints it directly, so the file controls its own layout. Text such as `{{customerName}}`, `__STYLES__`, and Markdown syntax prints literally even when the manifest supplies variables, delimiters, or a theme.
+Use `"type": "html"` for a complete UTF-8 document. You can submit it on its own or alongside other documents. The selected renderer prints it directly, so the file controls its own layout. Text such as `{{customerName}}`, `__STYLES__`, and Markdown syntax prints literally even when the manifest supplies variables, delimiters, or a theme.
 
-Include CSS in the document and embed images and custom fonts with `data:` URLs. HTML uploads render with JavaScript disabled. Chromium blocks network requests and access to local files, including sibling assets in a ZIP. The PDF can omit assets that rely on those paths.
+Include CSS in the document and embed images and custom fonts with `data:` URLs. HTML uploads render with JavaScript disabled. Both engines block network requests and access to local files, including sibling assets in a ZIP. The PDF can omit assets that rely on those paths.
 
-Chromium prints backgrounds, applies `@media print` rules and page breaks, and uses A4 unless the stylesheet sets an `@page` size.
+Both engines print backgrounds, apply `@media print` rules and page breaks, and use A4 unless the stylesheet sets an `@page` size.
 
 Open the [sample invoice](tests/fixtures/html/invoice.html) in a browser to see an itemised invoice and a work log with an illustrated header and an hours chart. The example embeds its artwork and prints on two A5 pages. With the service running, try it from the repository root.
 
@@ -272,7 +271,7 @@ HTML theme markers keep their existing syntax: `{{content}}`, `{{title}}`, other
 
 ## Themes
 
-Markdown documents are rendered through a theme stored under [`themes/`](/Users/frederic/devel/enesys/doctopdf/themes).
+Markdown documents are rendered through a theme stored under [`themes/`](themes).
 
 Available themes in this repository:
 
@@ -292,6 +291,21 @@ Theme template conventions:
 
 If a referenced theme directory does not exist, rendering fails.
 
+## Choosing an HTML renderer
+
+Set `HTML_RENDERER` in the environment or `.env` and restart the service. The choice applies to Markdown (including `md`) and standalone HTML on both upload endpoints. DOCX still uses LibreOffice. Existing manifests work unchanged.
+
+- `chromium` (default) uses Playwright. Keep this setting for Markdown that depends on JavaScript or remote images.
+- `fagus` uses the [Fagus](https://github.com/nforst/fagus) worker. It runs no scripts and fetches no remote assets, including in Markdown. Embed images and fonts with `data:` URLs. Check custom themes for differences in font metrics, CSS support and pagination.
+
+Only the selected engine starts, on the first Markdown or HTML job. An empty or unknown setting prevents startup. If the selected engine fails, the request fails without switching engines.
+
+After installing dependencies, you can start a local instance with Fagus.
+
+```bash
+HTML_RENDERER=fagus bun start
+```
+
 ## Local development
 
 ### Prerequisites
@@ -300,12 +314,13 @@ To run outside Docker, the host machine needs:
 
 - Bun 1.4.4 (also pinned in `package.json` and the Docker image)
 - LibreOffice with `soffice` available on `PATH`
-- Chromium or another compatible Chromium binary
+- For the default renderer, a Chromium executable available to Playwright or specified by `CHROMIUM_PATH`
+- For Fagus, install the platform-specific worker with `bun install` and keep optional dependencies enabled
 
 The service uses:
 
 - LibreOffice for DOCX -> PDF conversion
-- Playwright Core + Chromium for Markdown and HTML -> PDF rendering
+- Playwright Core with Chromium or the Fagus worker for Markdown and HTML -> PDF rendering
 - `pdf-lib` for PDF merging
 
 ### Start the service
@@ -335,7 +350,7 @@ bun run typecheck
 The repository includes three test layers:
 
 - unit tests for schema validation, filename handling, zip path safety, and DOCX templating
-- integration tests for the HTTP layer using injected fakes instead of LibreOffice and Chromium
+- integration tests for the HTTP layer using injected fakes for LibreOffice and both HTML renderers
 - Docker-backed end-to-end tests for the real rendering pipeline
 
 Run the fast suite:
@@ -358,10 +373,10 @@ bun run test:all
 
 Note:
 
-- `bun test` is Bun's built-in test discovery command and will run all matching tests in the repository, including [`tests/e2e/`](/Users/frederic/devel/enesys/doctopdf/tests/e2e)
+- `bun test` is Bun's built-in test discovery command and will run all matching tests in the repository, including [`tests/e2e/`](tests/e2e)
 - use `bun run test:fast` when you want only unit + integration tests
 
-Test fixtures live under [`tests/fixtures/`](/Users/frederic/devel/enesys/doctopdf/tests/fixtures). The `.docx` fixtures are generated from source XML in [`tests/fixtures/docx-src/`](/Users/frederic/devel/enesys/doctopdf/tests/fixtures/docx-src), so they can be reviewed and regenerated deterministically:
+Test fixtures live under [`tests/fixtures/`](tests/fixtures). The `.docx` fixtures are generated from source XML in [`tests/fixtures/docx-src/`](tests/fixtures/docx-src), so they can be reviewed and regenerated deterministically:
 
 ```bash
 bun run fixtures:generate
@@ -376,20 +391,18 @@ docker run -d --name doctopdf --restart unless-stopped \
   -p 127.0.0.1:3000:3000 fredericlatour/doctopdf:latest
 ```
 
-Use a specific release tag instead of `latest` for predictable upgrades. Stable releases update `latest`; prereleases do not. LibreOffice, Chromium, fonts, and built-in themes are included. Release publishing setup is documented in [RELEASING.md](RELEASING.md).
+Pin a specific release tag for predictable upgrades. Only stable releases update `latest`. Release publishing setup is documented in [RELEASING.md](RELEASING.md).
 
+The [Dockerfile](Dockerfile) includes LibreOffice, Chromium, Fagus, Poppler utilities, baseline fonts, and the built-in themes.
 
-The provided [`Dockerfile`](/Users/frederic/devel/enesys/doctopdf/Dockerfile) installs Bun, LibreOffice, Chromium, Poppler utilities, and baseline fonts.
-
-Build and run:
+Build the image locally and run the service with Fagus.
 
 ```bash
-# Build locally
 docker build -t doctopdf .
-docker run --rm -p 3000:3000 -e PORT=3000 doctopdf
+docker run --rm -p 3000:3000 -e HTML_RENDERER=fagus doctopdf
 ```
 
-The container sets `CHROMIUM_PATH=/usr/bin/chromium`.
+Omit `-e HTML_RENDERER=fagus` to use the default Chromium engine. The image sets `CHROMIUM_PATH=/usr/bin/chromium`.
 
 ## Fonts
 
@@ -399,7 +412,7 @@ The Docker image includes:
 - Liberation
 - Carlito
 
-Custom fonts can be added by placing `.ttf` or `.otf` files in [`fonts/`](/Users/frederic/devel/enesys/doctopdf/fonts) before building the image. They are copied into `/usr/local/share/fonts/custom` and cached during the image build.
+Custom fonts can be added by placing `.ttf` or `.otf` files in [`fonts/`](fonts) before building the image. They are copied into `/usr/local/share/fonts/custom` and cached during the image build.
 
 ## Configuration
 
@@ -408,16 +421,17 @@ Optional environment variables:
 | Variable | Default | Description |
 | --- | --- | --- |
 | `PORT` | `3000` | HTTP port. |
-| `CHROMIUM_PATH` | unset locally, `/usr/bin/chromium` in Docker | Override the Chromium executable path. |
+| `HTML_RENDERER` | `chromium` | Choose `chromium` or `fagus` for [Markdown and HTML](#choosing-an-html-renderer). |
+| `CHROMIUM_PATH` | unset locally, `/usr/bin/chromium` in Docker | Chromium only. Override the executable path. |
 | `DOCX_DELIMITER_START` | unset (uses `{`) | Opening DOCX delimiter; set together with `DOCX_DELIMITER_END`. |
 | `DOCX_DELIMITER_END` | unset (uses `}`) | Closing DOCX delimiter; set together with `DOCX_DELIMITER_START`. |
 | `MARKDOWN_DELIMITER_START` | unset (uses `{{`) | Opening Markdown delimiter; set together with `MARKDOWN_DELIMITER_END`. |
 | `MARKDOWN_DELIMITER_END` | unset (uses `}}`) | Closing Markdown delimiter; set together with `MARKDOWN_DELIMITER_START`. |
 | `FORMDATA_TIMEOUT_MS` | `30000` | Budget for reading and parsing the multipart body; `0` disables it. |
-| `MARKDOWN_TIMEOUT_MS` | `30000` | Per-document budget for Markdown and HTML after acquiring Chromium. Use `0` to disable it. Browser launch and connection each use this timeout, or 30 seconds when disabled. |
-| `MARKDOWN_WAIT_UNTIL` | `domcontentloaded` | Markdown accepts `load`, `domcontentloaded`, or `networkidle`. Standalone HTML waits for `load` so embedded assets can finish loading. |
-| `MARKDOWN_IDLE_MS` | `0` | Close Chromium after this idle period, measured from the last completed render. `0` keeps it until shutdown. |
-| `MARKDOWN_CLOSE_TIMEOUT_MS` | `5000` | Timeout for closing Chromium cleanly. |
+| `MARKDOWN_TIMEOUT_MS` | `30000` | Per-document budget for Markdown and HTML with either engine. `0` disables it. The budget includes Fagus worker startup. Chromium launch and connection each have a separate budget of the same duration, or 30 seconds when disabled. |
+| `MARKDOWN_WAIT_UNTIL` | `domcontentloaded` | Chromium only. Markdown accepts `load`, `domcontentloaded`, or `networkidle`. Standalone HTML waits for `load`. |
+| `MARKDOWN_IDLE_MS` | `0` | Close the selected renderer after this period of inactivity. `0` keeps it until shutdown. |
+| `MARKDOWN_CLOSE_TIMEOUT_MS` | `5000` | Chromium only. Timeout for closing pages and the browser cleanly. Fagus manages worker shutdown internally. |
 | `MARKDOWN_DEBUG` | unset | Set to `1` to log Markdown rendering phases. |
 | `MARKDOWN_MAX_CHARS` | unset | Reject Markdown input longer than this value. |
 | `DOCX_TIMEOUT_MS` | `60000` | Positive timeout for each LibreOffice conversion after acquiring its concurrency permit. |
@@ -425,9 +439,9 @@ Optional environment variables:
 
 The `RenderConfig` service loads and validates configuration once at startup using Effect Config. Numeric settings must be nonnegative integers (port: 0–65535); close, DOCX, and shutdown timeouts must be positive. Invalid numbers, wait conditions, or incomplete delimiter pairs stop startup with a typed configuration error. Bun continues to load `.env` files.
 
-Documents render sequentially in manifest order. Across requests, Chromium renders and LibreOffice conversions each have one concurrency permit. The converter service owns an isolated LibreOffice profile, reused under its single permit and removed on shutdown. This prevents conversion being forwarded to an unrelated process while avoiding profile initialization on every request.
+Documents render sequentially in manifest order. Across requests, HTML and Markdown share one rendering permit. LibreOffice conversions have a separate permit. The converter service owns an isolated LibreOffice profile, reused under its single permit and removed on shutdown. This prevents conversion being forwarded to an unrelated process while avoiding profile initialization on every request.
 
-Client disconnects interrupt their request effects. Scoped cleanup closes pages, stops conversion process groups, and removes job directories. SIGINT/SIGTERM stop intake, allow the configured drain period, then interrupt outstanding jobs and dispose shared services. Chromium starts lazily and can be relaunched after failure or cancellation.
+Client disconnects interrupt their request effects. Scoped cleanup closes pages, stops conversion process groups, and removes job directories. SIGINT/SIGTERM stop intake, allow the configured drain period, then interrupt outstanding jobs and dispose shared services. The selected renderer can restart after failure or cancellation.
 
 Timeouts are operation budgets, not hard wall-clock response guarantees: queued work waits for a permit, cleanup takes additional time, and local filesystem operations are awaited before deleting their paths. PDF merging is awaited to completion before workspace cleanup and has no timeout; `MERGE_TIMEOUT_MS` has been removed and is ignored if present. Synchronous template/Markdown work also cannot be preempted while JavaScript is executing; strict CPU deadlines would require worker isolation. Requests, ZIP inputs, and selected ZIP entries are still buffered in memory.
 
@@ -444,11 +458,11 @@ Common request failures include:
 - LibreOffice conversion failures
 - missing files inside zip archives
 - invalid zip paths
-- Markdown, HTML, or Chromium rendering failures
+- Markdown or HTML rendering failures
 
-Client input, invalid archives, missing files, and DOCX template errors return `400` with a text message. Infrastructure failures (including Chromium/LibreOffice failures and missing theme assets), unexpected defects, and cleanup failures return `500` with a generic JSON message. Typed operation timeouts return `504` with a JSON message naming the stage. Interruption uses an empty `499` response if the connection is still writable; disconnected clients usually receive no response.
+Client input, invalid archives, missing files, and DOCX template errors return `400` with a text message. Infrastructure failures (including Chromium, Fagus, or LibreOffice failures and missing theme assets), unexpected defects, and cleanup failures return `500` with a generic JSON message. Typed operation timeouts return `504` with a JSON message naming the stage. Interruption uses an empty `499` response if the connection is still writable; disconnected clients usually receive no response.
 
-These classifications intentionally differ from the previous implementation: Chromium failures are no longer reported as client errors, malformed ZIPs are client errors, and operation timeouts have a dedicated status. Original error causes remain available inside the Effect failure, but logs only contain safe error categories/stages and request/document identifiers, never uploaded content or variable values.
+Original error causes remain available inside the Effect failure, but logs only contain safe error categories/stages and request/document identifiers, never uploaded content or variable values.
 
 ## Application architecture
 
@@ -468,7 +482,9 @@ src/
 │   ├── document-renderer.ts     # Shared rendering pipeline
 │   ├── docx-renderer.ts         # DOCX conversion with LibreOffice
 │   ├── markdown-renderer.ts     # Markdown rendering
-│   ├── browser.ts              # Chromium lifecycle and standalone HTML rendering
+│   ├── html-renderer.ts         # Engine selection and shared session lifetime
+│   ├── chromium.ts              # Playwright and standalone HTML isolation
+│   ├── fagus.ts                 # Fagus worker adapter
 │   ├── pdf-merger.ts
 │   ├── job-workspace.ts
 │   ├── zip-reader.ts
@@ -484,7 +500,7 @@ src/
 
 - **HTTP adapter** — [`src/http/app.ts`](src/http/app.ts) owns HTTP parsing, Zod validation, and response/error mapping. Hono receives a typed request runner rather than touching services directly.
 - **Rendering pipeline** — [`src/services/document-renderer.ts`](src/services/document-renderer.ts) contains the shared `DocumentRenderer` pipeline.
-- **Typed services** — `DocxRenderer`, `MarkdownRenderer`, `Browser`, `ZipReader`, `PdfMerger`, and `JobWorkspace` expose typed Effect methods and are assembled with explicit layers in [`src/app/runtime.ts`](src/app/runtime.ts).
+- **Typed services** — `DocxRenderer`, `MarkdownRenderer`, `HtmlRenderer`, `ZipReader`, `PdfMerger`, and `JobWorkspace` expose typed Effect methods and are assembled with explicit layers in [`src/app/runtime.ts`](src/app/runtime.ts).
 
 ### Runtime and lifecycle
 
@@ -500,4 +516,4 @@ src/
 
 - The Hono adapter accepts a typed request runner: production tracks fibers in a scoped `FiberSet`, while tests can use `ManagedRuntime`.
 - Tests replace services with `Layer.succeed`, keeping fast HTTP tests independent of external renderers. See [`tests/app.ts`](tests/app.ts) for test-layer composition and [`tests/config.ts`](tests/config.ts) for loading the live configuration layer with an isolated provider.
-- Run `bun run check`, `bun run typecheck`, and `bun run test:fast`; `bun run test:e2e` additionally exercises real rendering, process/browser cancellation, HTTP disconnects, and shutdown in Docker.
+- Run `bun run check`, `bun run typecheck`, and `bun run test:fast`; `bun run test:e2e` additionally exercises both HTML engines, renderer cancellation, HTTP disconnects, and shutdown in Docker.

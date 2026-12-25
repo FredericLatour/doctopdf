@@ -26,7 +26,7 @@ export function drainServer(
 export const startServer = Effect.gen(function* () {
   const config = yield* RenderConfig
   // Acquired before the server so requests are interrupted after draining,
-  // and before the dependency layers release browser/profile resources.
+  // and before the dependency layers release renderer/profile resources.
   const requests = yield* FiberSet.make()
   const run = yield* FiberSet.runtime(requests)<HttpServices>()
   const app = createApp({

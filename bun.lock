@@ -8,6 +8,7 @@
         "@effect/platform-bun": "4.1.4",
         "docxtemplater": "^3.71.1",
         "effect": "4.1.4",
+        "fagus": "1.5.1",
         "hono": "^4.13.18",
         "markdown-it": "^15.0.3",
         "pdf-lib": "^1.17.1",
@@ -53,6 +54,22 @@
     "@effect/platform-bun": ["@effect/platform-bun@4.1.4", "", { "dependencies": { "@effect/platform-node-shared": "4.1.4" }, "peerDependencies": { "effect": "^4.1.4" } }, "sha512-Vdq82GOrD5HVF43aXVwHeX+4uIOrgAnjju9MEyizzFZ3yt3A6x9prtmHej1q/zAOaeNddtkpPr2ExHEvZ13S6Q=="],
 
     "@effect/platform-node-shared": ["@effect/platform-node-shared@4.1.4", "", { "dependencies": { "@types/ws": "^8.18.2", "ws": "^8.22.1" }, "peerDependencies": { "effect": "^4.1.4" } }, "sha512-DWdfphHGOFJNj/mYadgpT3jIm8aRXDcPrQiGXFBH4p2H4XmA7iYMrPsI8NxVgZ7kNX0q1+FGJZJama0tINHRAg=="],
+
+    "@nforst/fagus-darwin-arm64": ["@nforst/fagus-darwin-arm64@1.5.1", "", { "os": "darwin", "cpu": "arm64" }, "sha512-AN9FNGEEweTM9uhwO+l0ayRnU1R/e936m7wK16yiKF2aZEmrX/LS99SUMPsdUx4wxulfJNW6jhL6a131QtVXNg=="],
+
+    "@nforst/fagus-darwin-x64": ["@nforst/fagus-darwin-x64@1.5.1", "", { "os": "darwin", "cpu": "x64" }, "sha512-tFy/hunT8V1YO9LLccG6B6JsSxUAz+O2oNYVncPLeNa/RIqaV3CmDHQ/+A6IoFvaR7arb3GzZKCLdUWgDnIwKQ=="],
+
+    "@nforst/fagus-freebsd-x64": ["@nforst/fagus-freebsd-x64@1.5.1", "", { "os": "freebsd", "cpu": "x64" }, "sha512-5xXIEWqhMHhDupVMkioF/4LUp43UNyMdcFy9xTWxMIntMzI73b+asyR8NIU/EuzIATN4N5I+ic2IiRiOyN5CsQ=="],
+
+    "@nforst/fagus-linux-arm64-gnu": ["@nforst/fagus-linux-arm64-gnu@1.5.1", "", { "os": "linux", "cpu": "arm64", "libc": "glibc" }, "sha512-6zbb2/LPJiKGvT3y4Fh1yz5ToGotvaIc6gh0AsVRll9LspUUDfxU0f3rhxOz/ceiYewLhK6W4wxS+/Ol64qLMQ=="],
+
+    "@nforst/fagus-linux-arm64-musl": ["@nforst/fagus-linux-arm64-musl@1.5.1", "", { "os": "linux", "cpu": "arm64", "libc": "musl" }, "sha512-TYYEbukmyFQmKG8aVzUMxaHdGuBVHVv6i0XLwa51fayXb5O1C+qi+vg6n6nLZ9app4X07pmIs11Y4ICm5lgbRA=="],
+
+    "@nforst/fagus-linux-x64-gnu": ["@nforst/fagus-linux-x64-gnu@1.5.1", "", { "os": "linux", "cpu": "x64", "libc": "glibc" }, "sha512-nyQNkEcR9KbNLjacDVFZXKCCb5uN/6ketzNrxl39oJtok/a4Jv3mlncxwu2wXIT+bcxVQcFlbCZOnh7qsAQDEA=="],
+
+    "@nforst/fagus-linux-x64-musl": ["@nforst/fagus-linux-x64-musl@1.5.1", "", { "os": "linux", "cpu": "x64", "libc": "musl" }, "sha512-jJLta4RbLTNrt4z8iElOanKW0fazVzqikr29PCMNTeFJNW9tj+Vubp4h4sP3JDuaChsR1LYhy4gjh3N9YBTDTA=="],
+
+    "@nforst/fagus-win32-x64": ["@nforst/fagus-win32-x64@1.5.1", "", { "os": "win32", "cpu": "x64" }, "sha512-vFjv9D1KCZvCAKJ/CVOZbtbJi/xCOgsOGhI0BxaILStze6A1fVh+4C/lITTDW3r4GezUHcJlC7N6dOvuvkse2g=="],
 
     "@pdf-lib/standard-fonts": ["@pdf-lib/standard-fonts@1.0.0", "", { "dependencies": { "pako": "^1.0.6" } }, "sha512-hU30BK9IUN/su0Mn9VdlVKsWBS6GyhVfqjwl1FjZN4TxP6cCw0jP2w7V3Hf5uX7M0AZJ16vey9yE0ny7Sa59ZA=="],
 
@@ -117,6 +134,8 @@
     "effect": ["effect@4.1.4", "", {}, "sha512-Tgrv/9FN+TZYyOn8XSli+fVqAfwDrDAkiX5Uu9vztINb675VTQdhD0gWI5Kzvhlh9QqzjZvw72iugqw5pwoghQ=="],
 
     "entities": ["entities@8.1.0", "", {}, "sha512-kxL7msIffSuh9aaFAMD7rxAIuTRMAHMeBtgHW2yUdWw732ZNh4MehkF2gdjvtdmikkaIP9bFDDJOPlsvm7avrA=="],
+
+    "fagus": ["fagus@1.5.1", "", { "optionalDependencies": { "@nforst/fagus-darwin-arm64": "1.5.1", "@nforst/fagus-darwin-x64": "1.5.1", "@nforst/fagus-freebsd-x64": "1.5.1", "@nforst/fagus-linux-arm64-gnu": "1.5.1", "@nforst/fagus-linux-arm64-musl": "1.5.1", "@nforst/fagus-linux-x64-gnu": "1.5.1", "@nforst/fagus-linux-x64-musl": "1.5.1", "@nforst/fagus-win32-x64": "1.5.1" } }, "sha512-tROMaC5rkurp+hyN1UxGcx0Mn5XiRbqVdbtXA15Y/X2iSiA0mcUegbJLxlYZjjRj1N/ZMCiX8M685JjA7X7Fwg=="],
 
     "hono": ["hono@4.13.18", "", {}, "sha512-H9q/E1XizaWstJxUW881dmLxEj+t/TrGGnyxINkm4+sK0qUwsMtFdo2BWI9Vs3cIS19MU6b6iCijoUoEf4f3DA=="],
 

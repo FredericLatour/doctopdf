@@ -2,10 +2,10 @@ import { afterEach } from 'bun:test'
 import { basename, join, parse } from 'node:path'
 import { Effect, Layer, ManagedRuntime } from 'effect'
 import { createApp } from '../src/http/app'
-import { Browser } from '../src/services/browser'
 import { RenderConfig, type RenderSettings } from '../src/services/config'
 import { DocumentRenderer } from '../src/services/document-renderer'
 import { type DocxInput, DocxRenderer } from '../src/services/docx-renderer'
+import { HtmlRenderer } from '../src/services/html-renderer'
 import { JobWorkspace } from '../src/services/job-workspace'
 import {
   type MarkdownInput,
@@ -29,7 +29,7 @@ export function makeTestApp(
     config?: RenderSettings
     docx?: DocxRenderer['Service']
     markdown?: MarkdownRenderer['Service']
-    browser?: Browser['Service']
+    htmlRenderer?: HtmlRenderer['Service']
     workspace?: JobWorkspace['Service']
   } = {},
 ) {
@@ -46,7 +46,7 @@ export function makeTestApp(
     render: (input: MarkdownInput) =>
       Effect.promise(() => createPdfBytes([`MD:${input.text.trim()}`])),
   }
-  const browser = options.browser ?? {
+  const htmlRenderer = options.htmlRenderer ?? {
     render: () => Effect.promise(() => createPdfBytes(['HTML page'])),
   }
   const layer = DocumentRenderer.layer.pipe(
@@ -54,7 +54,7 @@ export function makeTestApp(
       Layer.mergeAll(
         Layer.succeed(DocxRenderer, docx),
         Layer.succeed(MarkdownRenderer, markdown),
-        Layer.succeed(Browser, browser),
+        Layer.succeed(HtmlRenderer, htmlRenderer),
         PdfMerger.layer,
         ZipReader.layer,
       ),

@@ -9,7 +9,7 @@ Write clear, cohesive, maintainable code. Prefer the simplest design that fully 
 - `src/main.ts`: scoped application entrypoint using `BunRuntime.runMain` and a shutdown watchdog.
 - `src/app/`: startup service-layer composition.
 - `src/http/`: Hono parsing, validation, HTTP error mapping, and scoped server draining and request-fiber ownership; `createApp` accepts a typed request runner.
-- `src/services/`: the `RenderConfig` service using Effect Config, shared `DocumentRenderer` pipeline, DOCX/Markdown renderers, Chromium lifecycle, PDF merging, job workspaces, ZIP reading, and asynchronous cancellation support.
+- `src/services/`: the `RenderConfig` service using Effect Config, shared `DocumentRenderer` pipeline, DOCX/Markdown renderers, shared `HtmlRenderer` lifecycle for Chromium and Fagus, PDF merging, job workspaces, ZIP reading, and asynchronous cancellation support.
 - `src/documents/`: Zod schemas and inferred types, DOCX templating, HTML theme expansion, and filename helpers.
 - `src/errors.ts`: shared tagged failures and typed deadline handling.
 - `themes/`: HTML and CSS assets. `tests/`: unit, HTTP integration, and Docker end-to-end coverage.
@@ -62,7 +62,7 @@ bun run test:fast
 ```
 
 - Add focused tests for new behavior and regressions. Assert observable outcomes, including relevant error paths, rather than private implementation details.
-- Keep unit and HTTP integration tests independent of LibreOffice and Chromium. Substitute service layers using `tests/app.ts`; dispose test runtimes.
+- Keep unit and HTTP integration tests independent of LibreOffice, Chromium, and Fagus. Substitute service layers using `tests/app.ts` and dispose test runtimes.
 - Run `bun run test:e2e` when changes affect actual rendering, PDF merging, external conversion tools, or the Docker image. It builds and runs Docker containers.
 - Edit DOCX fixture source XML under `tests/fixtures/docx-src/`, then regenerate with `bun run fixtures:generate`.
 - For documentation-only changes, review accuracy and the diff; runtime tests are unnecessary unless executable behavior changes.

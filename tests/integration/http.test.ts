@@ -91,12 +91,12 @@ describe('http service', () => {
       )
     })
 
-    test(`${endpoint} sends the original UTF-8 HTML directly to the browser`, async () => {
+    test(`${endpoint} sends the original UTF-8 HTML directly to the HTML renderer`, async () => {
       const html =
         '<!doctype html><p>Résumé {{title}} __STYLES__ **literal**</p>'
       let printed: unknown
       const { app } = makeTestApp({
-        browser: {
+        htmlRenderer: {
           render: (input) =>
             Effect.promise(() => {
               printed = input

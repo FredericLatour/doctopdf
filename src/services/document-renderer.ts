@@ -8,9 +8,9 @@ import {
 } from '../documents/filenames'
 import type { DocumentDescriptor } from '../documents/schemas'
 import { InvalidInput, MissingDocument, type RenderError } from '../errors'
-import { Browser } from './browser'
 import { RenderConfig } from './config'
 import { DocxRenderer } from './docx-renderer'
+import { HtmlRenderer } from './html-renderer'
 import { JobWorkspace } from './job-workspace'
 import { MarkdownRenderer } from './markdown-renderer'
 import { PdfMerger } from './pdf-merger'
@@ -45,7 +45,7 @@ export class DocumentRenderer extends Context.Service<
       const workspace = yield* JobWorkspace
       const docx = yield* DocxRenderer
       const markdown = yield* MarkdownRenderer
-      const browser = yield* Browser
+      const htmlRenderer = yield* HtmlRenderer
       const pdf = yield* PdfMerger
       const zip = yield* ZipReader
       return {
@@ -113,7 +113,10 @@ export class DocumentRenderer extends Context.Service<
                   const text = bytes.toString('utf8')
                   const rendered =
                     spec.type === 'html'
-                      ? yield* browser.render({ format: 'html', html: text })
+                      ? yield* htmlRenderer.render({
+                          format: 'html',
+                          html: text,
+                        })
                       : yield* markdown.render({
                           text,
                           variables: input.variables,

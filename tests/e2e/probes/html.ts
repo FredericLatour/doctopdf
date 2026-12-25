@@ -3,7 +3,7 @@ import { execFileSync } from 'node:child_process'
 import { unlink } from 'node:fs/promises'
 import { PDFDocument } from 'pdf-lib'
 
-// Run inside the service container so the test server is on Chromium's loopback.
+// Run inside the service container so the test server is on the renderer's loopback.
 const requests: string[] = []
 const server = Bun.serve({
   hostname: '127.0.0.1',
